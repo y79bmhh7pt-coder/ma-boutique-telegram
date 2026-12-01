@@ -3572,6 +3572,120 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
   });
 })();
 </script>
+<style>
+#gate{position:fixed;inset:0;z-index:45000;overflow-y:auto;background:rgba(0,0,0,.66);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);transition:opacity .5s}
+#gate.pending{background:#050505}
+#gate.off{opacity:0;pointer-events:none}
+.gtw{max-width:440px;margin:0 auto;padding:22px 14px 44px}
+.gtlogo{text-align:center;font-family:var(--fontTitle,Anton,Impact,sans-serif);font-size:40px;line-height:1.02;letter-spacing:3px;text-transform:uppercase;
+  background:linear-gradient(180deg,#fff6bf,#ffd400 50%,#ff9d00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(255,212,0,.5))}
+.gtban{display:flex;align-items:center;justify-content:center;gap:10px;margin:16px 0 6px;padding:10px 14px;border:1.5px solid #ffd400;border-radius:14px;
+  background:linear-gradient(180deg,rgba(255,212,0,.14),rgba(0,0,0,.5));box-shadow:0 0 22px rgba(255,212,0,.35);
+  font-family:var(--fontTitle,Anton,Impact,sans-serif);font-size:21px;letter-spacing:1.5px;text-transform:uppercase;color:#fff}
+.gtban svg{width:32px;height:32px;stroke:#ffd400;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.gtban b{color:#ffd400;font-weight:400}
+.gtsub{text-align:center;font-size:13px;opacity:.85;margin:0 0 6px}
+.gtc{position:relative;display:flex;align-items:center;gap:12px;margin:24px 0 8px;padding:18px 12px 14px;border-radius:18px;border:1.5px solid rgba(255,212,0,.6);
+  background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.015)),rgba(12,9,3,.74);box-shadow:0 0 18px rgba(255,212,0,.18),inset 0 1px 0 rgba(255,255,255,.12)}
+.gtc .tag{position:absolute;top:-13px;left:12px;padding:3px 16px 3px 12px;font-size:12px;font-weight:900;letter-spacing:1px;color:#1c1400;
+  background:linear-gradient(180deg,#ffe561,#ffd400,#ff9d00);clip-path:polygon(0 0,100% 0,90% 100%,0 100%)}
+.gtc .ic{flex:0 0 54px;height:54px;border-radius:50%;border:2px solid #ffd400;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle,rgba(255,212,0,.2),transparent 70%);box-shadow:0 0 14px rgba(255,212,0,.4)}
+.gtc .ic svg{width:28px;height:28px;stroke:#ffd400;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gtc .tx{flex:1;min-width:0}
+.gtc h3{margin:0;font-size:15px;font-style:italic;text-transform:uppercase;color:#fff;letter-spacing:.5px}
+.gtc p{margin:3px 0 0;font-size:12px;opacity:.8;line-height:1.3}
+.gtc .go{flex:0 0 auto;padding:11px 13px;border:1.5px solid #ffd400;border-radius:12px;font-weight:900;font-style:italic;font-size:13px;letter-spacing:.5px;
+  text-transform:uppercase;color:#fff !important;background:rgba(0,0,0,.55) !important;box-shadow:0 0 12px rgba(255,212,0,.35)}
+.gtc .go:active{transform:scale(.96)}
+.gtc .done{flex:0 0 auto;padding:9px 12px;border-radius:12px;font-weight:900;font-size:12px;color:#1c1400;white-space:nowrap;
+  background:linear-gradient(180deg,#ffe561,#ffd400 50%,#ff9d00);box-shadow:0 0 14px rgba(255,212,0,.55);animation:gtpop .35s}
+.gtc .done.skip{opacity:.55;background:rgba(255,255,255,.15);color:#fff;box-shadow:none}
+@keyframes gtpop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.gtcnt{text-align:center;margin:20px 0 8px;font-weight:800;letter-spacing:.5px;text-transform:uppercase}
+.gtcnt b{color:#ffd400;font-size:20px}
+.gtbar{height:14px;border-radius:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,212,0,.35);overflow:hidden}
+.gtbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff9d00,#ffd400,#fff6bf);box-shadow:0 0 12px #ffd400;transition:width .5s}
+.gtv{display:block;width:100%;margin-top:18px;padding:16px;border:0;border-radius:18px;font-size:16px;font-weight:900;font-style:italic;letter-spacing:.5px;text-transform:uppercase;
+  color:#1c1400 !important;background:linear-gradient(180deg,#fff3b0,#ffd400 45%,#ff9d00) !important;box-shadow:0 8px 24px rgba(255,170,0,.45),inset 0 0 0 1px rgba(255,255,255,.4)}
+.gtv.ready{animation:gtp 1.4s infinite}
+@keyframes gtp{50%{box-shadow:0 8px 36px rgba(255,212,0,.9),inset 0 0 0 1px rgba(255,255,255,.4)}}
+.gtmsg{text-align:center;min-height:20px;margin-top:10px;font-size:13px;color:#ffb3b3}
+@media (prefers-reduced-motion:reduce){.gtv.ready,.gtc .done{animation:none}}
+</style>
+<script>
+(function () {
+  const g = document.createElement("div");
+  g.id = "gate"; g.className = "pending";
+  g.innerHTML = '<div class="gtw" id="gtw"></div>';
+  document.body.appendChild(g);
+  document.body.style.overflow = "hidden";
+  const ICO = {
+    plane: '<path d="M21.5 3.5L2.5 11l6 2.2 2.3 6.3 3.2-4 5.5 4z"/><path d="M8.5 13.2L17 7"/>',
+    bot: '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9.5 16.5h5"/><circle cx="12" cy="3.5" r="1"/>',
+    shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'
+  };
+  const svg = k => '<svg viewBox="0 0 24 24">' + ICO[k] + "</svg>";
+  const esc = v => String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  let poll = null, sig = "", msg = "";
+
+  function openLink(u) {
+    if (!u) return;
+    try {
+      if (/^https?:\/\/(t\.me|telegram\.me)\//i.test(u) && window.tg && tg.openTelegramLink) tg.openTelegramLink(u);
+      else if (window.tg && tg.openLink) tg.openLink(u);
+      else window.open(u, "_blank");
+    } catch (_) { window.open(u, "_blank"); }
+  }
+  function close() {
+    clearInterval(poll);
+    g.classList.add("off");
+    document.body.style.overflow = "";
+    try { tg.HapticFeedback.notificationOccurred("success"); } catch (_) {}
+    setTimeout(() => g.remove(), 600);
+  }
+  function render(r) {
+    g.classList.remove("pending");
+    const n = r.items.filter(i => i.ok || i.unavailable).length;
+    const pct = r.total ? Math.round(n / r.total * 100) : 100;
+    let h = '<div class="gtlogo">Labo<br>Express 57</div><div class="gtban">' + svg("shield") + "<span>Vérification <b>obligatoire</b></span></div>" +
+      '<p class="gtsub">Pour accéder à la boutique, merci de suivre les étapes ci-dessous :</p>';
+    r.items.forEach(it => {
+      const right = it.ok ? '<div class="done">FAIT ✅</div>' : it.unavailable ? '<div class="done skip">IGNORÉE</div>' :
+        '<button class="go" data-u="' + esc(it.url) + '">' + (it.kind === "channel" ? "Rejoindre" : "▶ Démarrer") + "</button>";
+      h += '<div class="gtc"><span class="tag">ÉTAPE ' + it.step + '</span><div class="ic">' + svg(it.kind === "channel" ? "plane" : "bot") +
+        '</div><div class="tx"><h3>' + esc(it.title) + "</h3><p>" + esc(it.descr) + "</p></div>" + right + "</div>";
+    });
+    h += '<div class="gtcnt"><b>' + n + " / " + r.total + "</b> étapes validées</div><div class=\"gtbar\"><i style=\"width:" + pct + '%"></i></div>' +
+      '<button class="gtv' + (n === r.total ? " ready" : "") + '" id="gtv">✔ J\'ai tout fait — Vérifier</button><div class="gtmsg" id="gtm">' + esc(msg) + "</div>";
+    $("gtw").innerHTML = h;
+    document.querySelectorAll("#gtw .go").forEach(b => b.onclick = () => openLink(b.dataset.u));
+    $("gtv").onclick = verify;
+  }
+  const $ = id => document.getElementById(id);
+  async function refresh() {
+    try {
+      const r = await api("gate_status");
+      if (r.done) return close();
+      const s = JSON.stringify(r.items.map(i => [i.id, i.ok, i.unavailable, i.url, i.title]));
+      if (s !== sig || g.classList.contains("pending")) { sig = s; render(r); }
+    } catch (e) { if (g.classList.contains("pending")) close(); }   /* en cas de problème, on ne bloque jamais la boutique */
+  }
+  async function verify() {
+    const b = $("gtv"); b.disabled = true;
+    try {
+      const r = await api("gate_complete");
+      if (r.ok) return close();
+      msg = r.error || "Il reste des étapes à valider";
+      sig = ""; render(r);
+    } catch (e) { msg = "Connexion perdue, réessaie."; $("gtm").textContent = msg; }
+    b.disabled = false;
+  }
+  refresh();
+  poll = setInterval(() => { if (!document.hidden) refresh(); }, 3000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+})();
+</script>
   
 </body>
 </html>
