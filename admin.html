@@ -40,6 +40,7 @@ label{font-size:13px;opacity:.8}
   <button id="tabPromos" onclick="show('promos')">Promos</button>
   <button id="tabMsgs" onclick="show('msgs')">Messages</button>
   <button id="tabContacts" onclick="show('contacts')">Contacts</button>
+  <button id="tabAcces" onclick="show('acces')">Accès</button>
 </div>
 
 <div id="ordersView"><div id="oList">Chargement...</div></div>
@@ -150,6 +151,8 @@ label{font-size:13px;opacity:.8}
   <div class="card">
     <h3 style="margin-top:0">📣 Message à tes clients</h3>
     <div class="small">Envoyé par ton bot. Seuls les clients qui ont lancé le bot peuvent le recevoir. Ceux qui ont tapé /stop sont exclus.</div>
+    <label>Envoyer avec</label>
+    <select id="bcBot" onchange="bcCount()"><option value="0">Bot principal</option></select>
     <label>Qui reçoit le message ?</label>
     <select id="bcAud" onchange="bcCount()">
       <option value="all">Tous les clients</option>
@@ -173,6 +176,8 @@ label{font-size:13px;opacity:.8}
   <h3 style="color:#ffd400">Derniers envois</h3>
   <div id="bcList">Chargement...</div>
 </div>
+
+<div id="accesView" style="display:none"><div id="acBox">Chargement...</div></div>
 
 <div id="contactsView" style="display:none">
   <button class="ok" style="width:100%" onclick="openContact()">➕ Nouveau contact ou réseau</button>
@@ -238,7 +243,7 @@ async function api(action, data = {}) {
 const $ = id => document.getElementById(id);
 
 function show(t) {
-  ["orders", "products", "clients", "wheel", "history", "reviews", "bot", "promos", "msgs", "contacts"].forEach(n => {
+  ["orders", "products", "clients", "wheel", "history", "reviews", "bot", "promos", "msgs", "contacts", "acces"].forEach(n => {
     $(n + "View").style.display = n === t ? "block" : "none";
     $("tab" + n.charAt(0).toUpperCase() + n.slice(1)).className = n === t ? "on" : "";
   });
@@ -251,6 +256,7 @@ function show(t) {
   else if (t === "promos") loadPromos();
   else if (t === "msgs") loadMsgs();
   else if (t === "contacts") loadContacts();
+  else if (t === "acces") loadAcces();
   else loadHistory();
 }
 
@@ -859,10 +865,18 @@ async function savePromo() {
 
 /* ---------- MESSAGES À TOUS ---------- */
 async function bcCount() {
-  try { const r = await api("admin_bc_count", { audience: $("bcAud").value }); $("bcCnt").textContent = "≈ " + r.count + " client(s) concerné(s)"; }
+  try { const r = await api("admin_bc_count", { audience: $("bcAud").value, bot_id: Number($("bcBot").value) }); $("bcCnt").textContent = "≈ " + r.count + " client(s) concerné(s)"; }
   catch (e) { $("bcCnt").textContent = ""; }
 }
 async function loadMsgs() {
+  try {
+    const g = await api("admin_gate_get");
+    const bs = $("bcBot"), cur = bs.value;
+    bs.innerHTML = '<option value="0">' + (DOT[g.main_status] || "⚪") + " Bot principal</option>";
+    g.bots.filter(b => b.active).forEach(b => { const o = document.createElement("option"); o.value = b.id;
+      o.textContent = (DOT[b.status] || "⚪") + " " + b.label + (b.username ? " (@" + b.username + ")" : "") + " · " + b.starts + " inscrit(s)"; bs.appendChild(o); });
+    bs.value = cur || "0";
+  } catch (e) {}
   bcCount();
   try {
     const promos = await api("admin_promos");
@@ -890,10 +904,88 @@ async function bcSend(test) {
   if (!test && !confirm("Envoyer ce message à " + $("bcCnt").textContent.replace("≈ ", "") + " ?")) return;
   $("bcMsg").textContent = "Envoi...";
   try {
-    const r = await api("admin_bc_send", { text, audience: $("bcAud").value, promo: $("bcPromo").value, button: $("bcBtn").value === "1", test });
+    const r = await api("admin_bc_send", { text, audience: $("bcAud").value, promo: $("bcPromo").value, button: $("bcBtn").value === "1", test, bot_id: Number($("bcBot").value) });
     $("bcMsg").textContent = test ? "Test envoyé dans ta discussion avec le bot ✓" : "Envoi lancé à " + r.total + " client(s) ✓ (voir « Derniers envois »)";
     if (!test) { $("bcText").value = ""; setTimeout(loadMsgs, 2000); }
   } catch (e) { $("bcMsg").textContent = "Erreur : " + e.message; }
+}
+
+/* ---------- ACCÈS ET BOTS ---------- */
+const DOT = { ok: "🟢", down: "🔴", unknown: "⚪" };
+const esc = v => String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+let ACC = null;
+async function loadAcces() {
+  const box = $("acBox");
+  try {
+    const d = await api("admin_gate_get"); ACC = d;
+    let h = '<div class="card"><b>Vérification d\'accès</b><div class="small">' + d.gate_done + " client(s) sur " + d.customers + " ont terminé la vérification.</div></div>";
+    h += "<h3 style=\"color:#ffd400\">Étapes de l'écran de vérification</h3>";
+    d.items.forEach(it => {
+      h += '<div class="card"><b>Étape ' + it.step + " · " + (it.kind === "channel" ? "Canal" : "Bot de secours " + it.bot_slot) + "</b>" +
+        '<label>Titre</label><input id="gi_t' + it.id + '" value="' + esc(it.title) + '">' +
+        '<label>Description</label><input id="gi_d' + it.id + '" value="' + esc(it.descr) + '">' +
+        '<label>Lien du bouton (https://t.me/...)</label><input id="gi_u' + it.id + '" value="' + esc(it.url) + '">' +
+        (it.kind === "channel" ? '<label>Canal à vérifier (@nom ou -100…, le bot doit en être administrateur)</label><input id="gi_c' + it.id + '" value="' + esc(it.chat_id) + '">' : "") +
+        '<label>État</label><select id="gi_a' + it.id + '"><option value="1"' + (it.active ? " selected" : "") + '>Affichée</option><option value="0"' + (it.active ? "" : " selected") + '>Masquée</option></select>' +
+        '<button class="ok" style="width:100%" onclick="saveGate(' + it.id + ')">💾 Enregistrer</button></div>';
+    });
+    h += "<h3 style=\"color:#ffd400\">Bots</h3><div class=\"card\">" + (DOT[d.main_status] || "⚪") + " <b>Bot principal</b> (configuré sur le serveur)</div>";
+    d.bots.forEach(b => {
+      h += '<div class="card" style="white-space:pre-line">' + (DOT[b.status] || "⚪") + " <b>" + esc(b.label) + "</b> · " + (b.role === "main" ? "principal" : "secours " + b.slot) +
+        (b.username ? "\n@" + esc(b.username) : "") + "\nInscrits : " + b.starts + " · Token : " + esc(b.token_masked) + (b.active ? "" : "\n(désactivé)") +
+        (b.last_error ? "\n⚠️ " + esc(b.last_error) : "") +
+        '<div class="row"><button class="ok" onclick="acOpenBot(' + b.id + ')">✏️</button><button class="no" onclick="acToggle(' + b.id + ')">' + (b.active ? "⏸" : "▶️") +
+        '</button><button class="del" onclick="acDelBot(' + b.id + ')">🗑</button></div></div>';
+    });
+    h += '<button class="ok" style="width:100%" onclick="acOpenBot()">➕ Ajouter un bot</button>' +
+      '<div id="acForm" class="card" style="display:none"><h3 style="margin-top:0">Bot</h3><input type="hidden" id="acId">' +
+      '<label>Nom</label><input id="acLabel" placeholder="Bot de secours 1">' +
+      '<label>Rôle</label><select id="acRole"><option value="backup">Bot de secours</option><option value="main">Bot principal (supplémentaire)</option></select>' +
+      '<label>Numéro du bot de secours</label><select id="acSlot"><option value="1">Secours 1 (étape 3)</option><option value="2">Secours 2 (étape 4)</option></select>' +
+      '<label>Token (laisser vide pour ne pas le changer)</label><input id="acToken" type="password" autocomplete="off" placeholder="123456:ABC...">' +
+      '<label>Message de confirmation du /start (vide = message par défaut)</label><textarea id="acMsg" rows="6"></textarea>' +
+      '<label>État</label><select id="acAct"><option value="1">Actif</option><option value="0">Désactivé</option></select>' +
+      '<div class="row"><button class="ok" onclick="acSaveBot()">💾 Enregistrer</button><button class="no" onclick="$(\'acForm\').style.display=\'none\'">Annuler</button></div><div id="acMsgOut" class="small"></div></div>';
+    h += '<h3 style="color:#ffd400">Erreurs et alertes</h3><div class="row"><button class="ok" onclick="acCheck()">🔍 Vérifier maintenant</button><button class="no" onclick="acClear()">🧹 Effacer</button></div>';
+    h += d.events.length ? d.events.map(e => '<div class="card" style="white-space:pre-line">' + (e.level === "error" ? "🔴" : e.level === "warning" ? "⚠️" : "✅") + " " +
+      new Date(e.created_at).toLocaleString("fr-FR") + "\n" + esc(e.message) + "</div>").join("") : '<div class="small" style="margin:8px 0">Aucune alerte.</div>';
+    h += '<div class="card"><b>⏰ Surveillance automatique (toutes les 5 min)</b><div class="small">Génère le script, puis colle-le dans Supabase (SQL Editor) et lance-le une seule fois.</div>' +
+      '<button class="no" style="width:100%;margin-top:8px" onclick="acCron()">Générer le script</button><textarea id="acCronSql" rows="7" readonly style="display:none;margin-top:8px"></textarea></div>';
+    box.innerHTML = h;
+  } catch (e) { box.textContent = "Erreur : " + e.message; }
+}
+async function saveGate(id) {
+  const g = $("gi_c" + id);
+  const item = { id, title: $("gi_t" + id).value, descr: $("gi_d" + id).value, url: $("gi_u" + id).value, chat_id: g ? g.value : "", active: $("gi_a" + id).value === "1" };
+  try { await api("admin_gate_save", { item }); alert("Enregistré ✓"); } catch (e) { alert(e.message); }
+}
+function acOpenBot(id) {
+  const b = (ACC.bots || []).find(x => x.id === id) || {};
+  $("acId").value = b.id || ""; $("acLabel").value = b.label || ""; $("acRole").value = b.role || "backup"; $("acSlot").value = b.slot || 1;
+  $("acToken").value = ""; $("acMsg").value = b.start_msg || ""; $("acAct").value = b.active === false ? "0" : "1"; $("acMsgOut").textContent = "";
+  $("acForm").style.display = "block"; $("acForm").scrollIntoView({ behavior: "smooth" });
+}
+async function acSaveBot() {
+  $("acMsgOut").textContent = "Vérification auprès de Telegram...";
+  const bot = { id: $("acId").value || null, label: $("acLabel").value, role: $("acRole").value, slot: $("acSlot").value, token: $("acToken").value,
+    start_msg: $("acMsg").value, active: $("acAct").value === "1" };
+  try { const r = await api("admin_bot_save", { bot }); $("acMsgOut").textContent = "Bot @" + r.username + " branché ✓"; setTimeout(loadAcces, 800); }
+  catch (e) { $("acMsgOut").textContent = "Erreur : " + e.message; }
+}
+async function acToggle(id) {
+  const b = ACC.bots.find(x => x.id === id);
+  try { await api("admin_bot_save", { bot: { id, label: b.label, role: b.role, slot: b.slot, start_msg: b.start_msg, active: !b.active } }); } catch (e) { alert(e.message); }
+  loadAcces();
+}
+async function acDelBot(id) {
+  if (!confirm("Supprimer ce bot ? Les clients inscrits à ce bot ne pourront plus être joints par lui.")) return;
+  try { await api("admin_bot_delete", { id }); } catch (e) { alert(e.message); }
+  loadAcces();
+}
+async function acCheck() { try { await api("admin_bot_check"); } catch (e) { alert(e.message); } loadAcces(); }
+async function acClear() { try { await api("admin_events_clear"); } catch (e) { alert(e.message); } loadAcces(); }
+async function acCron() {
+  try { const r = await api("admin_cron_setup"); const t = $("acCronSql"); t.value = r.sql; t.style.display = "block"; t.select(); } catch (e) { alert(e.message); }
 }
 
 /* ---------- CONTACTS ET RÉSEAUX ---------- */
