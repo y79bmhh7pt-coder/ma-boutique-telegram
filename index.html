@@ -3686,6 +3686,45 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
 })();
 </script>
+<script>
+(function () {
+  /* produits vendus à l'unité : on remplace « g » par « unité(s) » dans la boutique */
+  const UNIT = {}, UNITN = {};
+  const all = () => [].concat(products[1] || [], products[2] || []);
+  const lab = (q, u) => u === "unit" ? q + (Number(q) > 1 ? " unités" : " unité") : q + " g";
+  api("products").then(list => (list || []).forEach(p => { UNIT[p.code] = p.unit; UNITN[p.name] = p.unit; })).catch(() => {});
+
+  const baseOP = openProduct;
+  openProduct = function (p) {
+    baseOP(p);
+    if (UNIT[p.id] !== "unit") return;
+    document.querySelectorAll("#pOpts .popt span").forEach(s => {
+      const m = s.textContent.match(/^(\S+) g(.*)$/);
+      if (m) s.textContent = lab(m[1], "unit") + m[2];
+    });
+  };
+
+  const baseRC = renderCart;
+  renderCart = function () {
+    baseRC();
+    document.querySelectorAll("#cartItems .cl").forEach(row => {
+      const n = row.querySelector(".nm"), sub = row.querySelector(".sub");
+      if (n && sub && UNITN[n.textContent] === "unit") sub.textContent = sub.textContent.replace(/^(\S+) g · /, (a, q) => lab(q, "unit") + " · ");
+    });
+  };
+  renderCart();
+
+  /* le message envoyé au vendeur */
+  const enc = window.encodeURIComponent;
+  window.encodeURIComponent = function (s) {
+    if (typeof s === "string" && s.indexOf("voici ma commande") >= 0) {
+      s = s.replace(/^- (.+?) \| grammes : (\S+) \|/gm, (a, name, q) =>
+        UNITN[name] === "unit" ? "- " + name + " | quantité : " + lab(q, "unit") + " |" : a);
+    }
+    return enc(s);
+  };
+})();
+</script>
   
 </body>
 </html>
