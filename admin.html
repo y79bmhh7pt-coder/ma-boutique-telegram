@@ -59,6 +59,8 @@ label{font-size:13px;opacity:.8}
       <option value="rupture">Rupture</option>
       <option value="bientot">Bientôt disponible</option>
     </select>
+    <label>Vendu par</label>
+    <select id="fUnit"><option value="g">Au gramme (g)</option><option value="unit">À l'unité</option></select>
     <label>Quantités et prix (quantité=prix, séparés par ;). Promo : ajoute &gt;prix promo, ex 3=28&gt;24</label>
     <input id="fOpts" placeholder="1=10 ; 3=28&gt;24 ; 5=45">
     <label>Fin de la promo (facultatif)</label>
@@ -66,8 +68,13 @@ label{font-size:13px;opacity:.8}
     <label>Photo</label>
     <img id="preview" alt="">
     <input type="file" id="fFile" accept="image/*" onchange="onFile(event)">
-    <label>Vidéo (nom du fichier, facultatif)</label>
-    <input id="fVideo" placeholder="video1.mp4">
+    <label>Vidéo du produit (facultatif)</label>
+    <input type="file" id="fVidFile" accept="video/*" onchange="onVideo(event)">
+    <div id="fVidBar" class="small"></div>
+    <video id="fVidPrev" controls playsinline style="display:none;width:100%;max-height:200px;border-radius:10px;margin-bottom:8px;background:#000"></video>
+    <label>Lien de la vidéo (rempli automatiquement)</label>
+    <input id="fVideo" placeholder="https://...">
+    <button class="no" id="fVidDel" onclick="clearVideo()" style="display:none;width:100%;margin-bottom:8px">🗑 Retirer la vidéo</button>
     <label>Description du produit</label>
     <textarea id="fDesc" rows="5" placeholder="Goût, effet, origine, conseils..."></textarea>
     <div id="fMsg" class="small"></div>
@@ -273,7 +280,7 @@ async function loadOrders() {
       const t = document.createElement("div");
       t.style.whiteSpace = "pre-line";
       let txt = "Commande #" + o.id + " · " + Number(o.total).toFixed(2) + " €\n";
-      (o.items || []).forEach(i => { txt += "- " + i.name + " · " + i.q + " g · " + i.price + " €\n"; });
+      (o.items || []).forEach(i => { txt += "- " + i.name + " · " + qtxt(i) + " · " + i.price + " €\n"; });
       txt += "Mode : " + (o.mode || "-");
       if (o.address) txt += "\nAdresse : " + o.address;
       if (o.bon) txt += "\n🎡🎁 Gain à offrir : " + o.bon;
@@ -339,7 +346,7 @@ async function loadProducts() {
       c.className = "card";
       const t = document.createElement("div");
       t.style.whiteSpace = "pre-line";
-      t.textContent = p.name + "\nCatégorie " + p.category + " · " + optsToText(p.options);
+      t.textContent = p.name + "\nCatégorie " + p.category + (p.unit === "unit" ? " · à l'unité" : " · au gramme") + " · " + optsToText(p.options);
       c.appendChild(t);
       const s = document.createElement("select");
       Object.keys(STATUS).forEach(k => {
@@ -365,7 +372,7 @@ async function loadProducts() {
         const b = document.createElement("button");
         b.className = o.out ? "no" : "ok";
         b.style.flex = "1 1 30%";
-        b.textContent = o.q + " g " + (o.out ? "❌" : "✅");
+        b.textContent = qtxt({ q: o.q, unit: p.unit }) + " " + (o.out ? "❌" : "✅");
         b.onclick = async () => {
           const options = (p.options || []).map((x, k) => k === idx ? { ...x, out: !x.out } : x);
           try { await api("admin_save_product", { product: { ...p, options } }); }
@@ -394,6 +401,45 @@ async function loadProducts() {
   } catch (e) { list.textContent = "Erreur : " + e.message; }
 }
 
+function qtxt(i) { return i.unit === "unit" ? i.q + (Number(i.q) > 1 ? " unités" : " unité") : i.q + " g"; }
+
+/* ---------- Vidéo : envoi direct depuis l'admin ---------- */
+function showVid(u) {
+  const v = $("fVidPrev");
+  if (u) { v.src = u; v.style.display = "block"; $("fVidDel").style.display = "block"; }
+  else { v.removeAttribute("src"); v.style.display = "none"; $("fVidDel").style.display = "none"; }
+}
+function clearVideo() { $("fVideo").value = ""; $("fVidFile").value = ""; showVid(""); $("fVidBar").textContent = "Vidéo retirée (pense à enregistrer le produit)"; }
+async function onVideo(ev) {
+  const f = ev.target.files[0];
+  if (!f) return;
+  const bar = $("fVidBar");
+  if (!/^video\//.test(f.type)) { bar.textContent = "Ce fichier n'est pas une vidéo."; return; }
+  if (f.size > 50 * 1024 * 1024) {
+    bar.textContent = "Vidéo trop lourde (" + Math.round(f.size / 1048576) + " Mo, maximum 50 Mo). Astuce iPhone : Réglages > Appareil photo > Enregistrer une vidéo > 720p HD à 30 i/s, ou raccourcis la vidéo.";
+    return;
+  }
+  try {
+    bar.textContent = "Préparation...";
+    const ext = (f.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5);
+    const r = await api("admin_video_upload_url", { ext, type: f.type || "video/mp4" });
+    await new Promise((resolve, reject) => {
+      const x = new XMLHttpRequest();
+      x.open("PUT", r.signedUrl);
+      x.upload.onprogress = e => { if (e.lengthComputable) bar.textContent = "Envoi de la vidéo : " + Math.round(e.loaded / e.total * 100) + " %"; };
+      x.onload = () => (x.status >= 200 && x.status < 300) ? resolve() : reject(new Error("Envoi refusé (" + x.status + ") " + String(x.responseText).slice(0, 120)));
+      x.onerror = () => reject(new Error("Connexion perdue pendant l'envoi"));
+      const fd = new FormData();
+      fd.append("cacheControl", "3600");
+      fd.append("", f);
+      x.send(fd);
+    });
+    $("fVideo").value = r.publicUrl;
+    showVid(r.publicUrl);
+    bar.textContent = "Vidéo envoyée ✓ Pense à enregistrer le produit.";
+  } catch (e) { bar.textContent = "Erreur : " + e.message; }
+}
+
 function openForm(p) {
   p = p || {};
   editingOpts = p.options || [];
@@ -407,6 +453,8 @@ function openForm(p) {
   $("fOpts").value = optsToText(p.options);
   $("fPromoEnd").value = p.promo_until ? new Date(new Date(p.promo_until).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
   $("fVideo").value = p.video_url || "";
+  $("fUnit").value = p.unit === "unit" ? "unit" : "g";
+  $("fVidBar").textContent = ""; $("fVidFile").value = ""; showVid(p.video_url || "");
   $("fDesc").value = p.description || "";
   $("fMsg").textContent = "";
   $("fFile").value = "";
@@ -462,6 +510,7 @@ async function saveProduct() {
     options,
     image_url: $("fImg").value || null,
     video_url: $("fVideo").value.trim() || null,
+    unit: $("fUnit").value,
     description: $("fDesc").value.trim() || null,
     promo_until: $("fPromoEnd").value ? new Date($("fPromoEnd").value).toISOString() : null
   };
@@ -702,7 +751,7 @@ async function loadHistory() {
         " · #" + o.id + " · " + fmtEuro(o.total) + "\n" +
         fmtDateTime(o.created_at) + " · " +
         (o.username ? "@" + o.username : "ID " + o.telegram_id) + "\n";
-      (o.items || []).forEach(i => { txt += "- " + i.name + " · " + i.q + " g · " + i.price + " €\n"; });
+      (o.items || []).forEach(i => { txt += "- " + i.name + " · " + qtxt(i) + " · " + i.price + " €\n"; });
       txt += "Mode : " + (o.mode || "-");
       if (o.address) txt += "\nAdresse : " + o.address;
       if (o.bon) txt += "\n🎡🎁 Gain utilisé : " + o.bon;
