@@ -226,7 +226,6 @@ label { display: block; margin: 12px 0; }
   <div id="wheelBox">
     <div id="wheelPointer">🔻</div>
     <div id="wheelDisc"></div>
-    l.style.color = p.text;
     <div id="wheelHub">👑</div>
 
   </div>
@@ -289,92 +288,12 @@ label { display: block; margin: 12px 0; }
   </section>
 </main>
   <script>
-    window.onerror = (m, s, l) => alert("Erreur JS ligne " + l + " : " + m);
+    /* Mets DEBUG = false quand tout est stable : les clients ne verront plus les messages d'erreur techniques */
+    const DEBUG = true;
+    window.onerror = (m, s, l) => { if (DEBUG) alert("Erreur JS ligne " + l + " : " + m); };
 
 const SELLER_USERNAME = "pschauffer";
     let currentProduct = null, currentOpt = 0;
-
-function renderProducts(list) {
-  const box = document.getElementById("productList");
-  box.innerHTML = "";
-  list.forEach(p => {
-    const opts = p.options || [];
-    const min = opts.length ? Math.min(...opts.map(o => Number(o.p))) : 0;
-    const c = document.createElement("div");
-    c.className = "pcard";
-    const img = document.createElement("img");
-    img.src = p.image_url || "";
-    img.alt = p.name;
-    img.loading = "lazy";
-    const info = document.createElement("div");
-    info.className = "info";
-    const n = document.createElement("div");
-    n.className = "pname";
-    n.textContent = p.name;
-    const pr = document.createElement("div");
-    pr.className = "pprice";
-    pr.textContent = "Dès " + min + " €";
-    info.append(n, pr);
-    if (p.status === "rupture" || p.status === "bientot") {
-      const t = document.createElement("div");
-      t.className = "tag";
-      t.textContent = p.status === "rupture" ? "Rupture de stock" : "Bientôt disponible";
-      info.appendChild(t);
-    }
-    c.append(img, info);
-    c.onclick = () => openProduct(p);
-    box.appendChild(c);
-  });
-}
-
-function openProduct(p) {
-  currentProduct = p;
-  currentOpt = 0;
-  const media = document.getElementById("pMedia");
-  media.innerHTML = "";
-  if (p.video_url) {
-    const v = document.createElement("video");
-    v.src = p.video_url;
-    v.poster = p.image_url || "";
-    v.muted = true;
-    v.loop = true;
-    v.autoplay = true;
-    v.controls = true;
-    v.setAttribute("playsinline", "");
-    media.appendChild(v);
-    v.play().catch(() => {});
-  } else if (p.image_url) {
-    const i = document.createElement("img");
-    i.className = "pimg";
-    i.src = p.image_url;
-    media.appendChild(i);
-  }
-  document.getElementById("pTitle").textContent = p.name;
-  document.getElementById("pDesc").textContent = p.description || "";
-  const box = document.getElementById("pOpts");
-  box.innerHTML = "";
-  (p.options || []).forEach((o, idx) => {
-    const d = document.createElement("div");
-    d.className = "popt" + (idx === 0 ? " on" : "");
-    const l = document.createElement("span");
-    l.textContent = o.q + " g";
-    const b = document.createElement("b");
-    b.textContent = Number(o.p).toFixed(2) + " €";
-    d.append(l, b);
-    d.onclick = () => {
-      currentOpt = idx;
-      [...box.children].forEach((x, k) => x.classList.toggle("on", k === idx));
-    };
-    box.appendChild(d);
-  });
-  const add = document.getElementById("pAdd");
-  const dispo = !p.status || p.status === "disponible";
-  add.disabled = !dispo;
-  add.style.opacity = dispo ? 1 : .5;
-  add.textContent = dispo ? "🛒 Ajouter au panier" : "Indisponible";
-  document.getElementById("pModal").style.display = "block";
-  document.getElementById("pModal").scrollTop = 0;
-}
 
 function closeProduct() {
   const m = document.getElementById("pModal");
@@ -491,127 +410,19 @@ function openProduct(p) {
 }
 
 
-const products = {
-  1: [
-    {
-      id: "p1",
-      name: "produit1",
-      status: "disponible",
-      image: "produit1.jpg",
-      video: "Videoproduit1",
-      options: [
-        { q: 0, p: 0 },
-        { q: 0, p: 0 },
-        { q: 0, p: 0 }
-      ]
-    },
-    {
-      id: "p2",
-      name: "produit2",
-      status: "disponible",
-      image: "images/produit2.jpg",
-      video: "Videoproduit2",
-      options: [
-        { q: 0, p: 0 },
-        { q: 0, p: 0 },
-        { q: 0, p: 0 }
-      ]
-    },
-    {
-      id: "p3",
-      name: "produit3",
-      status: "disponible",
-      image: "images/produit3.jpg",
-      video: "Videoproduit3",
-      options: [
-        { q: 0, p: 0 },
-        { q: 0, p: 0 },
-        { q: 0, p: 0 }
-      ]
-    }
-  ],
-  2: [
-    {
-      id: "p4",
-      name: "produit5",
-      status: "disponible",
-      image: "Imageproduit4.jpg",
-      video: "Videoproduit5",
-      options: [
-        { q: 0, p: 0 },
-        { q: 0, p: 0 },
-        { q: 0, p: 0 },
-        { q: 0, p: 0 },
-        { q: 0, p: 0 }
-      ]
-    }
-  ]
-};
-    const WHEEL_COST = 50;
-const PRIZES = [
-  { label: "-5%",       color: "#c99a00", text: "#000" },
-  { label: "Perdu",     color: "#0b0b0b", text: "#ffd400" },
-  { label: "-10%",      color: "#c99a00", text: "#000" },
-  { label: "Perdu",     color: "#0b0b0b", text: "#ffd400" },
-  { label: "Cadeau 🎁", color: "#c99a00", text: "#000" },
-  { label: "Rejoue",    color: "#0b0b0b", text: "#ffd400" }
-];
 
-const SEG = 360 / PRIZES.length;
+/* produits : chargés depuis le serveur (loadProducts plus bas) */
+const products = { 1: [], 2: [] };
+
 let rot = 0, spinning = false;
-let points = Number(localStorage.getItem("pts") || 100); // TEST seulement
-
-function buildWheel() {
-  const disc = document.getElementById("wheelDisc");
-  disc.style.background = "conic-gradient(" +
-    PRIZES.map((p, i) => `${p.color} ${i*SEG}deg ${(i+1)*SEG}deg`).join(",") + ")";
-  PRIZES.forEach((p, i) => {
-    const l = document.createElement("div");
-    l.className = "wlabel";
-    l.textContent = p.label;
-    l.style.transform = `rotate(${i*SEG + SEG/2 - 90}deg)`;
-    disc.appendChild(l);
-  });
-  document.getElementById("cost").textContent = WHEEL_COST;
-  document.getElementById("pts").textContent = points;
-}
-
-// À REMPLACER plus tard par l'appel Supabase
-async function getSpinResult() {
-  return Math.floor(Math.random() * PRIZES.length);
-}
-
-async function spinWheel() {
-  if (spinning) return;
-  if (points < WHEEL_COST) {
-    alert("Pas assez de points. Commande pour en gagner !");
-    return;
-  }
-  spinning = true;
-  document.getElementById("spinBtn").disabled = true;
-  document.getElementById("wheelResult").textContent = "";
-
-  points -= WHEEL_COST;
-  localStorage.setItem("pts", points);
-  document.getElementById("pts").textContent = points;
-
-  const idx = await getSpinResult();
-  rot = Math.ceil(rot / 360) * 360 + 360 * 5 - (idx * SEG + SEG / 2);
-  document.getElementById("wheelDisc").style.transform = `rotate(${rot}deg)`;
-
-  setTimeout(() => {
-    document.getElementById("wheelResult").textContent =
-      PRIZES[idx].label === "Perdu" ? "Dommage, retente !" : "🎉 Tu as gagné : " + PRIZES[idx].label;
-    spinning = false;
-    document.getElementById("spinBtn").disabled = false;
-  }, 4200);
-}
+let points = 0;
 
 const API = "https://sdjbcjyrougwgrcgdnkr.supabase.co/functions/v1/api";
 const tg = window.Telegram && Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
 
-async function api(action, data = {}) {
+
+const _apiRaw = async function (action, data) {
   const r = await fetch(API, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -620,6 +431,19 @@ async function api(action, data = {}) {
   const j = await r.json();
   if (!r.ok) throw new Error(j.error || "Erreur");
   return j;
+};
+/* « me » et « products » lancés en même temps au démarrage ne partent qu'une fois */
+const _inflight = {};
+async function api(action, data = {}) {
+  const shared = (action === "me" || action === "products") && !Object.keys(data).length;
+  if (shared && _inflight[action]) return _inflight[action];
+  const p = _apiRaw(action, data);
+  if (shared) {
+    /* « products » reste partagé 5 s (démarrage) ; « me » seulement tant que la réponse n'est pas arrivée */
+    const done = () => { if (action === "me") delete _inflight[action]; else setTimeout(() => { delete _inflight[action]; }, 5000); };
+    _inflight[action] = p; p.then(done, () => { delete _inflight[action]; });
+  }
+  return p;
 }
 
 let prizes = [];
@@ -663,7 +487,7 @@ fillBons();
       return;
     }
 
-      alert("Erreur : " + e.message + " | initData: " + (tg ? tg.initData.length : "pas de tg"));
+      if (DEBUG) alert("Erreur : " + e.message + " | initData: " + (tg ? tg.initData.length : "pas de tg"));
 
 
   }
@@ -680,28 +504,6 @@ fillBons();
     sel.appendChild(o);
   });
   document.getElementById("bonBox").classList.toggle("hidden", !bons.length);
-}
-
-    function saveOrder() {
-
-
-  try {
-    const mode = document.querySelector('input[name="mode"]:checked');
-    const body = {
-      action: "order",
-      bon_id: (document.getElementById("bonSelect") || {}).value || null,
-      initData: tg ? tg.initData : "",
-      items: cart.map(c => ({ code: c.code, i: c.i })),
-      mode: mode ? mode.value : "",
-      address: document.getElementById("address").value.trim()
-    };
-    fetch(API, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      keepalive: true
-    }).catch(() => {});
-  } catch (e) {}
 }
 
 async function spinWheel() {
@@ -751,122 +553,6 @@ function openCategory(number) {
   document.getElementById("categoryTitle").textContent =
     number === 1 ? "Catégorie 1" : "Catégorie 2";
     renderProducts(products[number]);
-  window.scrollTo({ top: 0, behavior: "smooth" });
-  return;
-
-  const list = document.getElementById("productList");
-  
-list.innerHTML = "";
-products[number].forEach(product => {
-  const card = document.createElement("div");
-  card.className = "card";
-
-  const title = document.createElement("h2");
-  title.textContent = product.name;
-
-  const img = document.createElement("img");
-  img.src = product.image;
-  img.alt = product.name;
-  img.style.width = "100%";
-  img.style.height = "160px";
-  img.style.objectFit = "contain";
-  img.style.borderRadius = "10px";
-
-  
- 
-const video = document.createElement("video");
-video.controls = true;
-video.playsInline = true;
-video.preload = "metadata";
-video.muted = true;
-video.src = product.video;
-video.style.display = "block";
-video.style.width = "100%";
-video.style.maxHeight = "180px";
-video.style.borderRadius = "12px";
-video.style.objectFit = "contain";
-
-
-    video.onerror = () => {
-      video.style.display = "none";
-      const warning = document.createElement("p");
-      warning.className = "small";
-      warning.textContent =
-        "Vidéo introuvable : vérifie le nom du fichier sur GitHub.";
-      card.insertBefore(warning, select);
-    };
-    const select = document.createElement("select");
-    select.setAttribute("aria-label", "Choisir une quantité et un prix");
-    product.options.forEach((option, index) => {
-      const item = document.createElement("option");
-      item.value = index;
-      item.textContent =
-        option.q + " gramme(s) — " + money(option.p) + " €";
-      select.appendChild(item);
-    });
-    
-    const status = product.status || "disponible";
-
-    if (status === "rupture" || status === "bientot") {
-      const badge = document.createElement("div");
-      badge.textContent = status === "rupture"
-        ? "🚫 RUPTURE"
-        : "⏰ BIENTÔT DISPONIBLE";
-
-      badge.style.cssText = `
-        padding: 12px;
-        margin: 10px 0;
-        border-radius: 10px;
-        text-align: center;
-        font-weight: 900;
-        letter-spacing: 1px;
-        color: white;
-        background: ${status === "rupture" ? "#087cff" : "#087cff"};
-        border: 1px solid #39a9ff;
-        box-shadow: 0 0 12px #087cff, inset 0 0 8px #39a9ff;
-        text-shadow: 0 0 8px #ffffff;
-      `;
-
-      card.appendChild(badge);
-
-      img.style.filter = "brightness(0.55)";
-      video.style.filter = "brightness(0.55)";
-    }
-
-    const add = document.createElement("button");
-
-    if (status === "rupture" || status === "bientot") {
-      add.textContent = status === "rupture"
-        ? "🚫 Indisponible"
-        : "⏰ Bientôt disponible";
-      add.disabled = true;
-      add.style.opacity = "0.5";
-      add.style.cursor = "not-allowed";
-    } else {
-      add.textContent = "Ajouter au panier";
-      add.onclick = () => {
-        const option = product.options[Number(select.value)];
-        cart.push({
-  id: product.id,
-  code: product.id,
-  i: Number(select.value),
-  name: product.name,
-  q: option.q,
-  price: option.p
-});
-
-        renderCart();
-        add.textContent = "Ajouté ✓";
-        setTimeout(() => {
-          add.textContent = "Ajouter au panier";
-        }, 1000);
-      };
-    }
-
-    card.append(title, img, video, select, add);
-    list.appendChild(card);
-
-  });
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 function showHome() {
@@ -955,56 +641,9 @@ function toggleAddress() {
 }
 loadProducts();
 
-function sendOrder() {
-  if (cart.length === 0) {
-    alert("Ton panier est vide.");
-    return;
-  }
-  const mode = document.querySelector('input[name="mode"]:checked');
-  if (!mode) {
-    alert("Choisis la livraison ou le retrait sur place.");
-    return;
-  }
-  const address = document.getElementById("address").value.trim();
-  const details = document.getElementById("details").value.trim();
-  if (mode.value === "Livraison" && !address) {
-    alert("Entre ton adresse de livraison.");
-    return;
-  }
-  saveOrder();
-  let message = "Bonjour, voici ma commande :\n\n";
-  cart.forEach(item => {
-    message += "- " + item.name +
-      " | grammes : " + item.q +
-      " | Prix : " + money(item.price) + " €\n";
-  });
-  const total = cart.reduce((sum, item) => sum + item.price, 0);
-  message += "\nTotal : " + money(total) + " €";
-  message += "\nMode : " + mode.value;
-  if (mode.value === "Livraison") {
-    message += "\n🚚 Frais de livraison en supplément.";
+/* l'envoi de la commande est géré par les blocs plus bas (vérification, numéro de commande) */
+function sendOrder() { alert("Réessaie dans un instant."); }
 
-    message += "\nLe prix sera communiqué en privé selon votre adresse.";
-
-    message += "\nAdresse : " + address;
-    if (details) {
-      message += "\nPrécisions : " + details;
-    }
-  }
-  const bonSel = document.getElementById("bonSelect");
-if (bonSel && bonSel.value) {
-  message += "\n\n🎡🎁 Gain roue : " + bonSel.options[bonSel.selectedIndex].text;
-}
-
-  const username = SELLER_USERNAME.replace(/^@/, "").trim();
-  if (!username || username === "TON_PSEUDO_TELEGRAM") {
-    alert("Ajoute le pseudo Telegram du vendeur dans le code.");
-    return;
-  }
-  const url = "https://t.me/" + username +
-    "?text=" + encodeURIComponent(message);
-  window.location.href = url;
-}
 renderCart();
 </script>
   
@@ -1072,54 +711,6 @@ renderCart();
 
 </div>
 
-
-
-
-</script>
-
-<!-- LECTEUR MUSIQUE LABO EXPRESS 57 -->
-
-<style>
-#musicButton {
-  position: fixed;
-  right: 16px;
-  bottom: 20px;
-  z-index: 9999;
-  width: 52px;
-  height: 52px;
-  border: 2px solid #ffd400;
-  border-radius: 12px;
-  background: #080808;
-  color: #ffd400;
-  font-size: 25px;
-}
-#musicPanel {
-  display: none;
-  position: fixed;
-  right: 16px;
-  bottom: 82px;
-  z-index: 9999;
-  width: min(300px, calc(100vw - 32px));
-  padding: 16px;
-  color: white;
-  background: #171717;
-  border: 1px solid #ffd400;
-  border-radius: 16px;
-}
-#shopMusic { width: 100%; }
-</style>
-
-<button id="musicButton" onclick="toggleMusic()">♫</button>
-
-<div id="musicPanel">
-  <button onclick="toggleMusic()">✕</button>
-  <h3>🎵 LABO EXPRESS 57</h3>
-  <p>Imed zee-horloger4</p>
-  <audio id="shopMusic" controls playsinline preload="none">
-    <source src="Imed%20zee-horloger4.mp3" type="audio/mpeg">
-  </audio>
-</div>
- 
 <script>
 function toggleMusic() {
   const panel = document.getElementById("musicPanel");
@@ -3725,9 +3316,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
   };
 })();
 </script>
-  
-</script>
-  <style>
+<style>
 #roSection{--g:#D4AF37;--g2:#FFD76A;--gl:#FFF3B0;padding-bottom:120px}
 #roSection .back{margin-bottom:8px}
 .ro-wrap{max-width:440px;margin:0 auto}
@@ -3840,7 +3429,15 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
   let INFO = null, busy = false, keyPending = null, chip = 10, bets = [], hist = [], last = [], rot = 0, ballRot = 0;
 
   /* ---------- écran ---------- */
-  const sec = document.createElement("section");
+  const TOK = String(Math.random()); window.__roTok = TOK;
+  const mine = document.createElement("section");
+  const clean = () => {
+    if (window.__roTok !== TOK) return;
+    document.querySelectorAll("#roSection").forEach(e => { if (e !== mine) e.remove(); });
+    document.querySelectorAll("#roCard").forEach(e => { if (e.dataset.new !== TOK) e.remove(); });
+  };
+  clean();
+  const sec = mine;
   sec.id = "roSection"; sec.className = "hidden";
   sec.innerHTML = '<button class="back" onclick="goGames()">← Jeux</button><div class="ro-wrap"><div class="ro-frame"><div class="ro-top"><span class="ro-orn"></span><h2 class="ro-title">Roulette</h2><span class="ro-orn"></span></div><div class="ro-sub">Européenne · Casino Premium</div>' +
     '<div class="ro-bal">Solde <b id="roBal">0</b> pts</div>' +
@@ -4062,23 +3659,29 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
   $("navBar").addEventListener("click", hideRo, true);
   const prev = window.goGames;
   function inject() {
-    const g = $("gamesSection"); if (!g || $("roCard")) return;
+    if (window.__roTok !== TOK) return;
+    const g = $("gamesSection"); clean(); if (!g || $("roCard")) return;
     const c = document.createElement("div");
-    c.id = "roCard"; c.className = "gcard rog";
+    c.id = "roCard"; c.dataset.new = TOK; c.className = "gcard rog";
     c.innerHTML = '<div class="gb"><h3>Roulette européenne</h3><p>37 numéros, un seul zéro : mise sur un numéro, une couleur ou une série.</p><span class="gm">⭐ ' + points + ' pts' + (INFO ? " · mise de " + INFO.min_bet + " à " + INFO.max_bet + " pts" : "") + '</span><button>Jouer</button></div>';
     c.querySelector("button").onclick = openRo;
     const soon = g.querySelector(".gcard.soon"); soon ? g.insertBefore(c, soon) : g.appendChild(c);
   }
   window.goGames = function () { hideRo(); prev.apply(this, arguments); inject(); };
   function openRo() {
-    prev(); $("gamesSection").classList.add("hidden"); sec.classList.remove("hidden");
+    clean(); prev(); $("gamesSection").classList.add("hidden"); sec.classList.remove("hidden");
     if (window.setNav) setNav("navGames");
     window.scrollTo({ top: 0 }); setBal(points); loadInfo(); loadHist();
   }
   window.openRoulette = openRo;
+  addEventListener("load", () => { clean(); inject(); });
+  setTimeout(() => { clean(); inject(); }, 1500);
 })();
 </script>
+
   
 </body>
 </html>
+ 
+
  
