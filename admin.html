@@ -968,13 +968,14 @@ async function loadRouAdmin() {
     box.innerHTML = '<h3 style="margin-top:0">🎲 Roulette européenne</h3><div class="small">Roulette à un seul zéro (37 numéros), gains standard. Le tirage se fait sur le serveur.</div>' +
       '<label>Mise totale minimum par tour (pts)</label><input id="rMin" type="number" min="1" value="' + d.cfg.min_bet + '">' +
       '<label>Mise totale maximum par tour (pts)</label><input id="rMax" type="number" min="1" value="' + d.cfg.max_bet + '">' +
+      '<label>Difficulté (0 = équitable, 30 = plus perdant, 60 = très dur)</label><input id="rHard" type="number" min="0" max="90" value="' + (d.cfg.hard || 0) + '">' +
       '<button class="ok" style="width:100%;margin-top:6px" onclick="saveRou()">💾 Enregistrer</button><div id="rMsg" class="small" style="margin-top:8px"></div>' +
       '<div class="small" style="margin-top:8px">Parties : ' + d.stats.plays + " · Mises : " + d.stats.stake + " pts · Gains versés : " + d.stats.paid + " pts" +
       (d.stats.stake ? " · Retour réel : " + (d.stats.paid / d.stats.stake * 100).toFixed(1) + " %" : "") + " (théorique : 97,3 %)</div>";
   } catch (e) { box.textContent = "Erreur : " + e.message; }
 }
 async function saveRou() {
-  try { await api("admin_roulette_save", { min_bet: $("rMin").value, max_bet: $("rMax").value }); $("rMsg").textContent = "Enregistré ✓"; }
+  try { await api("admin_roulette_save", { min_bet: $("rMin").value, max_bet: $("rMax").value, hard: $("rHard").value }); $("rMsg").textContent = "Enregistré ✓"; }
   catch (e) { $("rMsg").textContent = "Erreur : " + e.message; }
 }
 
