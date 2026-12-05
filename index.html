@@ -171,7 +171,7 @@ label { display: block; margin: 12px 0; }
    
     
 <button class="category"
-  style="background-image:linear-gradient(#0002,#0008),url('Labohash.JPG')"
+  style="background-image:linear-gradient(#0002,#0008),url('Catégorie1.JPG')"
   onclick="openCategory(1)">
   <span style="color:#fff;font-weight:900;text-shadow:0 2px 4px #000, 0 0 8px #000;">
    catégorie1  
@@ -3680,6 +3680,58 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
 </script>
 
   
+<style id="cascadeCss">
+/* entrée en cascade : une colonne arrive par la gauche, l'autre par la droite */
+@keyframes cascIn{from{opacity:0;transform:translateX(var(--dx,-40px)) scale(.96)}to{opacity:1;transform:none}}
+.casc{animation:cascIn .55s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:var(--cd,0s)}
+@media (prefers-reduced-motion:reduce){.casc{animation:none}}
+</style>
+<script>
+(function () {
+  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const weak = (navigator.deviceMemory && navigator.deviceMemory < 3) ||
+               (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 3);
+  if (reduce || weak) return;          /* téléphones lents ou « réduire les animations » : on ne fait rien */
+
+  /* applique l'entrée sur une liste d'éléments : pair = gauche, impair = droite */
+  function cascade(list, twoCols) {
+    Array.from(list).forEach((el, i) => {
+      el.classList.remove("casc");
+      void el.offsetWidth;                                   /* relance l'animation */
+      const left = twoCols ? (i % 2 === 0) : (i % 2 === 0);
+      el.style.setProperty("--dx", (left ? "-40px" : "40px"));
+      el.style.setProperty("--cd", (Math.min(i, 8) * 0.08).toFixed(2) + "s");
+      el.classList.add("casc");
+    });
+  }
+  const home = () => cascade(document.querySelectorAll("#home .category"), true);
+  const games = () => cascade(document.querySelectorAll("#gamesSection .gcard"), false);
+
+  /* produits : à chaque affichage d'une catégorie */
+  const baseRP = renderProducts;
+  renderProducts = function (list) {
+    baseRP(list);
+    cascade(document.querySelectorAll("#productList .pcard"), true);
+  };
+
+  /* retour à l'accueil */
+  const baseHome = window.showHome;
+  window.showHome = function () { const r = baseHome.apply(this, arguments); home(); return r; };
+  const baseGoHome = window.goHome;
+  if (baseGoHome) window.goHome = function () { const r = baseGoHome.apply(this, arguments); home(); return r; };
+
+  /* liste des jeux */
+  const baseGames = window.goGames;
+  window.goGames = function () { const r = baseGames.apply(this, arguments); games(); return r; };
+
+  /* premier affichage : on attend que l'écran de chargement et la vérification se retirent */
+  let tries = 0;
+  (function wait() {
+    if ((document.getElementById("boot") || document.getElementById("gate")) && tries++ < 120) { setTimeout(wait, 100); return; }
+    home();
+  })();
+})();
+</script>
 </body>
 </html>
  
