@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LABO EXPRESS 57</title>
+<link rel="preconnect" href="https://sdjbcjyrougwgrcgdnkr.supabase.co" crossorigin>
+<link rel="dns-prefetch" href="https://sdjbcjyrougwgrcgdnkr.supabase.co">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
   
 
@@ -171,7 +173,7 @@ label { display: block; margin: 12px 0; }
    
     
 <button class="category"
-  style="background-image:linear-gradient(#0002,#0008),url('Labohash.JPG')"
+  style="background-image:linear-gradient(#0002,#0008),url('Catégorie1.JPG')"
   onclick="openCategory(1)">
   <span style="color:#fff;font-weight:900;text-shadow:0 2px 4px #000, 0 0 8px #000;">
    catégorie1  
@@ -617,26 +619,38 @@ function toggleAddress() {
   );
 
 }
-    async function loadProducts() {
+const LS_P = "lx_products_v1";
+function applyProducts(list) {
+  const byCat = { 1: [], 2: [] };
+  list.forEach(p => {
+    (byCat[p.category] = byCat[p.category] || []).push({
+      id: p.code,
+      name: p.name,
+      image: p.image_url,
+      video: p.video_url,
+      options: p.options || [],
+      status: p.status,
+      description: p.description,
+      image_url: p.image_url,
+      video_url: p.video_url
+    });
+  });
+  Object.keys(byCat).forEach(k => { products[k] = byCat[k]; });
+  /* les images sont chargées d'avance : l'ouverture d'une catégorie est instantanée */
+  list.slice(0, 24).forEach(p => { if (p.image_url) { const im = new Image(); im.decoding = "async"; im.src = p.image_url; } });
+}
+async function loadProducts() {
+  /* 1) affichage immédiat avec les produits de la dernière visite */
+  try {
+    const c = JSON.parse(localStorage.getItem(LS_P) || "null");
+    if (Array.isArray(c) && c.length) applyProducts(c);
+  } catch (e) {}
+  /* 2) mise à jour avec le serveur */
   try {
     const list = await api("products");
     if (!Array.isArray(list) || !list.length) return;
-    const byCat = { 1: [], 2: [] };
-    list.forEach(p => {
-      (byCat[p.category] = byCat[p.category] || []).push({
-        id: p.code,
-        name: p.name,
-        image: p.image_url,
-        video: p.video_url,
-        options: p.options || [],
-        status: p.status,
-        description: p.description,
-        image_url: p.image_url,
-        video_url: p.video_url
-
-      });
-    });
-    Object.keys(byCat).forEach(k => { products[k] = byCat[k]; });
+    applyProducts(list);
+    try { localStorage.setItem(LS_P, JSON.stringify(list)); } catch (e) {}
   } catch (e) {}
 }
 loadProducts();
@@ -1658,6 +1672,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
   if (reduce || weak) return;
 
   const cv = document.createElement("canvas");
+  cv.id = "sparks";
   cv.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1";
   document.body.appendChild(cv);
   const cx = cv.getContext("2d");
@@ -1667,26 +1682,32 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
   addEventListener("resize", size);
 
   const P = [];
-  for (let i = 0; i < 22; i++) {
+  for (let i = 0; i < 16; i++) {
     P.push({ x: Math.random() * W, y: Math.random() * H, r: 0.8 + Math.random() * 1.8,
              v: 0.15 + Math.random() * 0.35, t: Math.random() * 6.28 });
   }
-  let last = 0;
+  let last = 0, parked = false;
+  /* pendant les jeux, les étincelles de fond s'arrêtent : l'écran est plus fluide */
+  setInterval(() => {
+    window.__sparksOff = ["gamesSection", "wheel", "slotSection", "roSection"].some(id => {
+      const e = document.getElementById(id); return e && !e.classList.contains("hidden");
+    });
+  }, 400);
   function frame(ts) {
     requestAnimationFrame(frame);
-    if (document.hidden || ts - last < 33) return;
+    if (window.__sparksOff) { if (!parked) { cx.clearRect(0, 0, W, H); parked = true; } return; }
+    parked = false;
+    if (document.hidden || ts - last < 42) return;
     last = ts;
     cx.clearRect(0, 0, W, H);
     P.forEach(p => {
       p.y -= p.v; p.t += 0.04;
       if (p.y < -5) { p.y = H + 5; p.x = Math.random() * W; }
       cx.globalAlpha = 0.25 + 0.55 * Math.abs(Math.sin(p.t));
+      cx.fillStyle = "rgba(255,179,0,.28)";
+      cx.beginPath(); cx.arc(p.x, p.y, p.r * 2.6, 0, 6.283); cx.fill();
       cx.fillStyle = "#ffd400";
-      cx.shadowColor = "#ffb300";
-      cx.shadowBlur = 8;
-      cx.beginPath();
-      cx.arc(p.x, p.y, p.r, 0, 6.283);
-      cx.fill();
+      cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 6.283); cx.fill();
     });
   }
   requestAnimationFrame(frame);
@@ -1872,14 +1893,14 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
 #wf.spin .wfB:nth-child(even){animation-duration:.28s;animation-delay:.14s}
 #wfDiscBox{inset:7.5%;border-radius:50%;overflow:hidden;background:#000}
 #wfDisc{display:block;will-change:transform}
-#wfSheen{inset:7.5%;border-radius:50%;pointer-events:none;mix-blend-mode:screen;opacity:.55;
+#wfSheen{inset:7.5%;border-radius:50%;pointer-events:none;opacity:.45;
   background:conic-gradient(from 0deg,transparent 0 6%,rgba(255,244,190,.38) 10%,transparent 16% 56%,rgba(255,244,190,.22) 60%,transparent 66%);
   animation:wfSheen 7s linear infinite}
 @keyframes wfSheen{to{transform:rotate(360deg)}}
 #wfGloss{inset:7.5%;border-radius:50%;pointer-events:none;
   background:radial-gradient(circle at 50% 50%,transparent 0 70%,rgba(0,0,0,.5) 100%),
              radial-gradient(120% 80% at 30% 18%,rgba(255,255,255,.26),transparent 45%)}
-#wfWin{inset:7.5%;border-radius:50%;pointer-events:none;mix-blend-mode:screen;opacity:0;
+#wfWin{inset:7.5%;border-radius:50%;pointer-events:none;opacity:0;
   -webkit-mask:radial-gradient(circle,transparent 0 19%,#000 20%);mask:radial-gradient(circle,transparent 0 19%,#000 20%)}
 #wfWin.on{animation:wfWinA .8s ease-in-out 3}
 @keyframes wfWinA{0%,100%{opacity:0}50%{opacity:1}}
@@ -1941,7 +1962,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
   const SEC = document.getElementById("wheel");
   if (!SEC) return;
   const REDUCE = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  const DPR = Math.min(window.devicePixelRatio || 1, 2);
   const FONT = "Anton,'Arial Black',Impact,Inter,Arial,sans-serif";
   const $ = id => document.getElementById(id);
   let busy = false, rotNow = 0, S = 0, dirty = true;
@@ -2971,119 +2992,150 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
 })();
 </script>
 
-<style>
-#boot {
-  position: fixed;
-  inset: 0;
-  z-index: 50000;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  /* Fond de la mini-app */
-  background: var(--app-bg, #080808);
-  transition: opacity .5s;
-}
-#boot.off {
-  opacity: 0;
-  pointer-events: none;
-}
-#boot .rg {
-  width: 84px;
-  height: 84px;
-  margin-bottom: 20px;
-  border-radius: 50%;
-  border: 3px solid rgba(255,212,0,.18);
-  border-top-color: #ffd400;
-  animation: bspin 1s linear infinite;
-  box-shadow: 0 0 22px rgba(255,212,0,.35);
-}
-@keyframes bspin {
-  to { transform: rotate(360deg); }
-}
-#boot .lg {
-  font-family: var(--fontTitle, Anton, Impact, sans-serif);
-  font-size: 38px;
-  letter-spacing: 3px;
-  text-transform: uppercase;
-  text-align: center;
-  line-height: 1.05;
-  background: linear-gradient(180deg,#fff6bf,#ffd400 50%,#ff9d00);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 0 14px rgba(255,212,0,.5));
-}
-#boot .bar {
-  width: min(70vw,260px);
-  height: 6px;
-  border-radius: 3px;
-  background: rgba(255,255,255,.1);
-  margin-top: 22px;
-  overflow: hidden;
-}
-#boot .bar i {
-  display: block;
-  height: 100%;
-  width: 0;
-  background: linear-gradient(90deg,#ff9d00,#ffd400,#fff6bf);
-  transition: width .3s;
-}
-#boot .tx {
-  margin-top: 10px;
-  font-size: 13px;
-  opacity: .7;
-}
-@media (prefers-reduced-motion: reduce) {
-  #boot .rg { animation-duration: 3s; }
-}
+<style id="bootCss">
+#boot{position:fixed;inset:0;z-index:50000;background:#050403;overflow:hidden;transition:opacity .45s}
+#boot.off{opacity:0;pointer-events:none}
+#boot.reveal{background:transparent}
+#boot.reveal .bgw,#boot.reveal .vial,#boot.reveal .shade,#boot.reveal .tx,#boot.reveal .bar{display:none}
+#boot .bgw{position:absolute;inset:0;overflow:hidden;z-index:1}
+#boot .zoom{position:absolute;inset:0;transform-origin:var(--ox,50%) var(--oy,50%);transition:transform 1s cubic-bezier(.55,0,.2,1)}
+#boot.go .zoom{transform:translate(var(--tx,0px),var(--ty,0px)) scale(2.3)}
+#boot .bg{position:absolute;inset:0;background:#050403 url('chargement-fond.jpg') center/cover no-repeat;animation:bootDrift 8s ease-in-out infinite alternate;will-change:transform}
+@keyframes bootDrift{from{transform:scale(1.03) translate3d(-1%,0,0)}to{transform:scale(1.11) translate3d(1%,-1.5%,0)}}
+#boot .glow{position:absolute;inset:0;background:radial-gradient(60% 40% at 50% 36%,rgba(255,210,70,.32),transparent 70%);animation:bootGlow 2.2s ease-in-out infinite alternate}
+@keyframes bootGlow{from{opacity:.35}to{opacity:1}}
+#boot .sweep{position:absolute;top:0;bottom:0;left:-60%;width:45%;background:linear-gradient(105deg,transparent,rgba(255,240,170,.22),transparent);transform:skewX(-14deg);animation:bootSweep 3.2s ease-in-out infinite}
+@keyframes bootSweep{0%{left:-60%}70%,100%{left:130%}}
+#boot .shade{position:absolute;left:0;right:0;bottom:0;height:30%;background:linear-gradient(transparent,rgba(0,0,0,.85));z-index:2;pointer-events:none}
+#boot .tx{position:absolute;left:0;right:0;bottom:8.5%;text-align:center;font-size:13px;letter-spacing:.5px;color:#ffe680;z-index:3;text-shadow:0 1px 6px #000;transition:opacity .25s}
+#boot .bar{position:absolute;left:50%;bottom:5%;width:min(70vw,260px);height:5px;margin-left:calc(min(70vw,260px) / -2);border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden;z-index:3}
+#boot .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff9d00,#ffd400,#fff6bf);box-shadow:0 0 10px #ffd400;transition:width .3s}
+#boot .vial{position:absolute;left:50%;top:50%;width:66px;height:92px;margin:-46px 0 0 -33px;opacity:0;z-index:3;filter:drop-shadow(0 0 10px rgba(255,212,0,.7))}
+#boot .vial svg{width:100%;height:100%;display:block}
+#boot.go .vial.l{animation:bootVialL .75s .3s cubic-bezier(.3,.7,.3,1) forwards}
+#boot.go .vial.r{animation:bootVialR .75s .3s cubic-bezier(.3,.7,.3,1) forwards}
+@keyframes bootVialL{0%{opacity:0;transform:translate(-200px,-100px) rotate(-70deg)}25%{opacity:1}100%{opacity:1;transform:translate(-34px,-40px) rotate(48deg)}}
+@keyframes bootVialR{0%{opacity:0;transform:translate(200px,-100px) rotate(70deg)}25%{opacity:1}100%{opacity:1;transform:translate(34px,-40px) rotate(-48deg)}}
+#boot .flash{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,rgba(255,250,210,.95),rgba(255,200,60,.5) 35%,transparent 65%)}
+#boot .flash.on{animation:bootFlash .55s ease-out}
+@keyframes bootFlash{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+#boot .smoke{position:absolute;inset:0;width:100%;height:100%;z-index:5}
+#boot .half{position:absolute;top:0;bottom:0;width:64%;opacity:0;z-index:6;transition:opacity .45s ease-out}
+#boot .half.l{left:0;background:radial-gradient(70% 38% at 32% 28%,rgba(255,244,180,.85),transparent 70%),radial-gradient(60% 40% at 40% 78%,rgba(255,150,0,.55),transparent 70%),linear-gradient(90deg,#f7b500 0%,#ffcf33 58%,rgba(255,207,51,0) 100%)}
+#boot .half.r{right:0;background:radial-gradient(70% 38% at 68% 30%,rgba(255,244,180,.85),transparent 70%),radial-gradient(60% 40% at 60% 76%,rgba(255,150,0,.55),transparent 70%),linear-gradient(270deg,#f7b500 0%,#ffcf33 58%,rgba(255,207,51,0) 100%)}
+#boot.cover .half{opacity:1}
+#boot.clear .half{transition:transform .95s cubic-bezier(.5,0,.85,.45)}
+#boot.clear .half.l{transform:translateX(-112%)}
+#boot.clear .half.r{transform:translateX(112%)}
+@media (prefers-reduced-motion:reduce){#boot .bg,#boot .glow,#boot .sweep{animation:none}}
 </style>
 <script>
 (function () {
+  const reduce = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const weak = (navigator.deviceMemory && navigator.deviceMemory < 3) ||
+               (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 3);
+  const vial = c => '<svg viewBox="0 0 70 96"><path d="M24 12h22v10l12 16v50a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6V38l12-16z" fill="rgba(210,235,255,.16)" stroke="#ffd76a" stroke-width="3" stroke-linejoin="round"/>' +
+    '<path d="M14 56h42v32a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4z" fill="' + c + '"/><rect x="21" y="4" width="28" height="10" rx="3" fill="#b8860b" stroke="#ffd76a" stroke-width="2"/></svg>';
+
   const o = document.createElement("div");
   o.id = "boot";
-  o.innerHTML = `
-    <div class="rg"></div>
-    <div class="lg">Labo<br>Express 57</div>
-    <div class="bar"><i></i></div>
-    <div class="tx">Préparation de ta boutique…</div>
-  `;
+  o.innerHTML =
+    '<div class="bgw"><div class="zoom" id="bootZoom"><div class="bg"></div><div class="glow"></div><div class="sweep"></div></div></div>' +
+    '<div class="shade"></div>' +
+    '<div class="vial l">' + vial("#69b83a") + '</div><div class="vial r">' + vial("#f6f1dc") + '</div>' +
+    '<div class="flash"></div><canvas class="smoke"></canvas><div class="half l"></div><div class="half r"></div>' +
+    '<div class="tx">Préparation de ta boutique…</div><div class="bar"><i></i></div>';
   document.body.appendChild(o);
-  const bar = o.querySelector("i");
-  const tx = o.querySelector(".tx");
-  const t0 = Date.now();
-  let closed = false;
-  const dataOk = () =>
-    typeof window.myBons !== "undefined" &&
-    typeof products !== "undefined" &&
-    ["1", "2"].some(k =>
-      products[k] &&
-      products[k][0] &&
-      ("image_url" in products[k][0])
-    );
-  function close() {
-    if (closed) return;
-    closed = true;
+  const bar = o.querySelector(".bar i"), tx = o.querySelector(".tx");
+  const t0 = Date.now(), timers = [];
+  let started = false, imgOk = true;
+  const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+  const im = new Image(); im.onerror = () => { imgOk = false; }; im.src = "chargement-fond.jpg";
+
+  const prodOk = () => typeof products !== "undefined" &&
+    ["1", "2"].some(k => products[k] && products[k][0] && ("image_url" in products[k][0]));
+  const meOk = () => typeof window.myBons !== "undefined";
+
+  /* ---------- la fumée dorée ---------- */
+  let sc, sx, SW, SH, parts = [], sprites = [], raf = 0, smokeT0 = 0, last = 0, phase = "burst";
+  function sprite(c1, c2) {
+    const c = document.createElement("canvas"); c.width = c.height = 128;
+    const g = c.getContext("2d"), r = g.createRadialGradient(64, 64, 4, 64, 64, 64);
+    r.addColorStop(0, c1); r.addColorStop(.5, c2); r.addColorStop(1, "rgba(255,170,0,0)");
+    g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+    return c;
+  }
+  function startSmoke() {
+    sc = o.querySelector(".smoke");
+    SW = sc.width = Math.round(innerWidth / 2); SH = sc.height = Math.round(innerHeight / 2);
+    sx = sc.getContext("2d");
+    sprites = [sprite("rgba(255,240,170,.95)", "rgba(255,205,70,.6)"), sprite("rgba(255,200,60,.9)", "rgba(230,140,0,.5)")];
+    for (let i = 0; i < 64; i++) {
+      const a = Math.random() * 6.283, v = 50 + Math.random() * 190;
+      parts.push({ x: SW / 2 + (Math.random() - .5) * 24, y: SH / 2 + (Math.random() - .5) * 24,
+        vx: Math.cos(a) * v, vy: Math.sin(a) * v * .85, r: 16 + Math.random() * 26, gr: 90 + Math.random() * 130,
+        al: .55 + Math.random() * .4, sp: Math.random() < .55 ? 0 : 1, fade: 0 });
+    }
+    smokeT0 = last = performance.now();
+    raf = requestAnimationFrame(smokeLoop);
+  }
+  function smokeLoop(ts) {
+    const dt = Math.min(.05, (ts - last) / 1000); last = ts;
+    const t = (ts - smokeT0) / 1000;
+    sx.clearRect(0, 0, SW, SH);
+    parts.forEach(p => {
+      if (phase === "clear") { p.vx += (p.x < SW / 2 ? -1 : 1) * 1100 * dt; p.vy *= .985; p.fade += dt; }
+      else { p.vx *= 1 - 1.2 * dt; p.vy *= 1 - 1.2 * dt; }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.gr * dt;
+      let a = p.al * Math.min(1, t * 2.4);
+      if (phase === "clear") a *= Math.max(0, Math.min(1, 1 - (p.fade - .35) / .6));
+      if (a <= 0.01) return;
+      sx.globalAlpha = a;
+      sx.drawImage(sprites[p.sp], p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
+    });
+    raf = requestAnimationFrame(smokeLoop);
+  }
+
+  /* ---------- fin du chargement ---------- */
+  function remove() {
+    o.classList.add("off");
+    setTimeout(() => { cancelAnimationFrame(raf); o.remove(); }, 600);
+  }
+  function clearStage() { phase = "clear"; o.classList.add("clear"); }
+  function finale() {
+    if (started) return;
+    started = true;
     bar.style.width = "100%";
-    setTimeout(() => {
-      o.classList.add("off");
-      setTimeout(() => o.remove(), 600);
-    }, 250);
+    if (reduce || weak || !imgOk) { o.classList.add("clear"); remove(); return; }   /* simple fondu */
+    const W = innerWidth, H = innerHeight, s = Math.max(W / 1024, H / 1536);
+    const ox = (W - 1024 * s) / 2 + 650 * s, oy = (H - 1536 * s) / 2 + 945 * s;      /* le bocal où Marge verse */
+    const z = document.getElementById("bootZoom");
+    z.style.setProperty("--ox", ox + "px"); z.style.setProperty("--oy", oy + "px");
+    z.style.setProperty("--tx", (W / 2 - ox) + "px"); z.style.setProperty("--ty", (H / 2 - oy) + "px");
+    tx.style.opacity = 0;
+    o.classList.add("go");
+    at(1000, () => {                                                                  /* les deux produits se mélangent */
+      o.querySelector(".flash").classList.add("on");
+      startSmoke();
+      try { tg.HapticFeedback.impactOccurred("heavy"); } catch (_) {}
+    });
+    at(1250, () => o.classList.add("cover"));                                          /* la fumée remplit l'écran */
+    at(1750, () => o.classList.add("reveal"));
+    at(1900, clearStage);                                                              /* elle part sur les côtés */
+    at(2950, remove);
+    o.addEventListener("pointerdown", () => {                                          /* un toucher passe l'animation */
+      if (o.classList.contains("clear")) return;
+      timers.forEach(clearTimeout);
+      o.classList.add("clear"); remove();
+    }, { once: true });
   }
   (function tick() {
-    if (closed) return;
-    const data = dataOk();
-    const elapsed = Date.now() - t0;
-    bar.style.width = data ? "100%" :
-      Math.min(90, Math.round(elapsed / 9000 * 90)) + "%";
-    tx.textContent = data
-      ? "C'est prêt !"
-      : "Chargement des produits…";
-    if ((data && elapsed > 700) || elapsed > 9000) {
-      close();
-    } else {
-      setTimeout(tick, 150);
-    }
+    if (started) return;
+    const el = Date.now() - t0;
+    const ready = prodOk() && (meOk() || el > 1800);
+    bar.style.width = ready ? "100%" : Math.min(90, Math.round(el / 6000 * 90)) + "%";
+    tx.textContent = ready ? "C'est prêt !" : "Chargement des produits…";
+    if ((ready && el > 900) || el > 9000) finale(); else setTimeout(tick, 120);
   })();
 })();
 </script>
@@ -3727,11 +3779,15 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
   /* premier affichage : on attend que l'écran de chargement et la vérification se retirent */
   let tries = 0;
   (function wait() {
-    if ((document.getElementById("boot") || document.getElementById("gate")) && tries++ < 120) { setTimeout(wait, 100); return; }
+    const bt = document.getElementById("boot");
+    if (((bt && !bt.classList.contains("clear")) || document.getElementById("gate")) && tries++ < 120) { setTimeout(wait, 100); return; }
     home();
   })();
 })();
 </script>
+<style id="perfCss">
+#roSpin{animation:none !important}
+</style>
 <style id="fxCss">
 /* ---- touches premium : actives seulement si la classe .fx est posée (voir le script) ---- */
 @keyframes fxScreen{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -3893,6 +3949,4 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
 </script>
 </body>
 </html>
- 
-
  
