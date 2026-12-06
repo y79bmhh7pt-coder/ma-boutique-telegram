@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
@@ -171,7 +171,7 @@ label { display: block; margin: 12px 0; }
    
     
 <button class="category"
-  style="background-image:linear-gradient(#0002,#0008),url('Labohash.JPG')"
+  style="background-image:linear-gradient(#0002,#0008),url('Catégorie1.JPG')"
   onclick="openCategory(1)">
   <span style="color:#fff;font-weight:900;text-shadow:0 2px 4px #000, 0 0 8px #000;">
    catégorie1  
@@ -3737,7 +3737,6 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
 @keyframes fxScreen{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes fxPop{from{opacity:0;transform:scale(.92) translateY(10px)}to{opacity:1;transform:none}}
 @keyframes fxSheet{from{opacity:.4;transform:translateY(40px)}to{opacity:1;transform:none}}
-@keyframes fxRing{from{opacity:.9;transform:translate(-50%,-50%) scale(.2)}to{opacity:0;transform:translate(-50%,-50%) scale(1)}}
 @keyframes fxPromo{0%,100%{box-shadow:0 0 10px rgba(255,60,60,.55);transform:scale(1)}50%{box-shadow:0 0 22px rgba(255,60,60,.95);transform:scale(1.08)}}
 @keyframes fxTotal{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
 
@@ -3758,10 +3757,6 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
 /* total du panier : petit coup de zoom quand il change */
 .fx #total.bump{display:inline-block;animation:fxTotal .45s ease-out}
 
-/* anneau doré au toucher */
-.fxRing{position:fixed;z-index:60000;width:84px;height:84px;border-radius:50%;pointer-events:none;
-  border:2px solid rgba(255,212,0,.9);box-shadow:0 0 16px rgba(255,212,0,.7),inset 0 0 12px rgba(255,212,0,.35);
-  animation:fxRing .6s ease-out forwards}
 </style>
 <script>
 (function () {
@@ -3770,17 +3765,6 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
                (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 3);
   if (reduce || weak) return;                 /* téléphone lent ou « réduire les animations » : rien ne bouge */
   document.documentElement.classList.add("fx");
-
-  /* anneau doré là où le client touche l'écran */
-  document.addEventListener("pointerdown", e => {
-    if (e.pointerType === "mouse" && e.button !== 0) return;
-    const r = document.createElement("div");
-    r.className = "fxRing";
-    r.style.left = e.clientX + "px";
-    r.style.top = e.clientY + "px";
-    document.body.appendChild(r);
-    setTimeout(() => r.remove(), 650);
-  }, { passive: true });
 
   /* total du panier : les chiffres défilent jusqu'à la nouvelle valeur */
   let shown = 0, raf = 0;
@@ -3803,6 +3787,98 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
     })(t0);
   };
   renderCart();
+})();
+</script>
+<style id="pickupCss">
+#pickupBox{margin:10px 0 4px}
+#pickupBox .pkT{font-size:13px;opacity:.8;margin:0 0 8px;text-align:center}
+#pickupBox .pkRow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pkOpt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:18px 8px;border-radius:18px;cursor:pointer;user-select:none;
+  -webkit-tap-highlight-color:transparent;text-align:center;
+  background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02)),rgba(16,12,4,.62);
+  border:1.5px solid rgba(255,212,0,.35);box-shadow:0 0 14px rgba(255,212,0,.1);transition:transform .15s,box-shadow .2s,border-color .2s,background .2s}
+.pkOpt .pkI{font-size:46px;line-height:1;filter:drop-shadow(0 0 8px rgba(255,212,0,.35))}
+.pkOpt .pkL{font-weight:800;font-size:15px;letter-spacing:.3px;color:#fff}
+.pkOpt:active{transform:scale(.96)}
+.pkOpt.on{border-color:#ffd400;background:linear-gradient(160deg,rgba(255,212,0,.22),rgba(255,212,0,.06)),rgba(16,12,4,.7);
+  box-shadow:0 0 0 1px #ffd400,0 0 22px rgba(255,212,0,.55)}
+.pkOpt.on .pkL{color:#ffe680}
+.pkOpt.on::after{content:"✓";position:absolute;top:8px;right:12px;color:#ffd400;font-weight:900}
+.pkOpt{position:relative}
+@keyframes pkIn{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+.fx #pickupBox:not(.hidden){animation:pkIn .35s cubic-bezier(.2,.8,.2,1) backwards}
+.pkShake{animation:pkShake .4s}
+@keyframes pkShake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+</style>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  let choice = "";                                   /* "À pied" ou "En voiture" */
+  const LABEL = { walk: "🚶 À pied", car: "🚘 En voiture" };
+
+  /* les deux cases, juste sous « Retrait sur place » */
+  const box = document.createElement("div");
+  box.id = "pickupBox";
+  box.className = "hidden";
+  box.innerHTML =
+    '<p class="pkT">Comment viens-tu récupérer ta commande ?</p>' +
+    '<div class="pkRow">' +
+      '<div class="pkOpt" data-k="walk" role="radio" aria-checked="false"><span class="pkI">🚶</span><span class="pkL">À pied</span></div>' +
+      '<div class="pkOpt" data-k="car" role="radio" aria-checked="false"><span class="pkI">🚘</span><span class="pkL">En voiture</span></div>' +
+    '</div>';
+  $("addressBox").insertAdjacentElement("beforebegin", box);
+
+  box.querySelectorAll(".pkOpt").forEach(o => o.onclick = () => {
+    choice = o.dataset.k;
+    box.querySelectorAll(".pkOpt").forEach(x => {
+      const on = x === o;
+      x.classList.toggle("on", on);
+      x.setAttribute("aria-checked", on ? "true" : "false");
+    });
+    try { tg.HapticFeedback.selectionChanged(); } catch (_) {}
+  });
+
+  const modeVal = () => { const m = document.querySelector('input[name="mode"]:checked'); return m ? m.value : ""; };
+
+  /* afficher / cacher les cases selon le mode choisi */
+  const baseToggle = toggleAddress;
+  toggleAddress = function () {
+    baseToggle.apply(this, arguments);
+    const retrait = modeVal() === "Retrait sur place";
+    box.classList.toggle("hidden", !retrait);
+    if (!retrait) {
+      choice = "";
+      box.querySelectorAll(".pkOpt").forEach(x => { x.classList.remove("on"); x.setAttribute("aria-checked", "false"); });
+    }
+  };
+
+  /* la commande envoyée au serveur et le message au vendeur reprennent le choix */
+  const baseApi = api;
+  api = async function (action, data) {
+    if (action === "order" && data && data.mode === "Retrait sur place" && choice) {
+      data = Object.assign({}, data, { mode: "Retrait sur place · " + LABEL[choice] });
+    }
+    return baseApi(action, data);
+  };
+  const enc = window.encodeURIComponent;
+  window.encodeURIComponent = function (s) {
+    if (choice && typeof s === "string" && s.indexOf("voici ma commande") >= 0) {
+      s = s.replace("\nMode : Retrait sur place", "\nMode : Retrait sur place · " + LABEL[choice]);
+    }
+    return enc(s);
+  };
+
+  /* obligatoire : on ne peut pas commander en retrait sans choisir */
+  const baseSend = sendOrder;
+  sendOrder = function () {
+    if (modeVal() === "Retrait sur place" && !choice) {
+      alert("Choisis : 🚶 à pied ou 🚘 en voiture.");
+      box.classList.remove("pkShake"); void box.offsetWidth; box.classList.add("pkShake");
+      box.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    return baseSend.apply(this, arguments);
+  };
 })();
 </script>
 </body>
