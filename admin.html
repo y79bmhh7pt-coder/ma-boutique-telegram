@@ -41,9 +41,19 @@ label{font-size:13px;opacity:.8}
   <button id="tabMsgs" onclick="show('msgs')">Messages</button>
   <button id="tabContacts" onclick="show('contacts')">Contacts</button>
   <button id="tabAcces" onclick="show('acces')">Accès</button>
+  <button id="tabMusic" onclick="show('music')">Musique</button>
 </div>
 
-<div id="ordersView"><div id="oList">Chargement...</div></div>
+<div id="ordersView">
+  <div class="card">
+    <h3 style="margin-top:0">🔎 Vérifier le code d'un gain</h3>
+    <div class="small">Quand un client t'annonce un gain dans votre discussion, demande-lui son code (ex : K7QR-9M2X) et vérifie-le ici. Un gain inventé n'a pas de code valide.</div>
+    <input id="gcIn" placeholder="Code du client" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase">
+    <button class="ok" style="width:100%" onclick="checkCode()">🔎 Vérifier</button>
+    <div id="gcRes" style="margin-top:10px;white-space:pre-line"></div>
+  </div>
+  <div id="oList">Chargement...</div>
+</div>
 
 <div id="productsView" style="display:none">
   <button class="ok" style="width:100%" onclick="openForm()">➕ Nouveau produit</button>
@@ -188,6 +198,32 @@ label{font-size:13px;opacity:.8}
 
 <div id="accesView" style="display:none"><div id="acBox">Chargement...</div></div>
 
+<div id="musicView" style="display:none">
+  <div class="card">
+    <h3 style="margin-top:0">🎵 Musique de la boutique</h3>
+    <div class="small">Les clients voient un petit bouton ♫ en bas à droite. Ici tu choisis ce qu'ils peuvent écouter.</div>
+    <label>Lecteur</label>
+    <select id="muEn"><option value="1">Affiché</option><option value="0">Masqué (plus de musique)</option></select>
+    <label>Lancement</label>
+    <select id="muAuto"><option value="1">La musique démarre au premier toucher</option><option value="0">Le client appuie sur lecture</option></select>
+    <label>Ordre de lecture</label>
+    <select id="muShuf"><option value="0">Dans l'ordre de la liste</option><option value="1">Aléatoire</option></select>
+    <button class="ok" style="width:100%;margin-top:6px" onclick="saveMusicCfg()">💾 Enregistrer</button>
+    <div id="muMsg" class="small" style="margin-top:8px"></div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">➕ Ajouter une chanson</h3>
+    <label>Titre affiché</label><input id="muTitle" placeholder="Nom de la chanson">
+    <label>Fichier audio (mp3, m4a, wav… 25 Mo maximum)</label>
+    <input id="muFile" type="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav">
+    <label>… ou lien direct https:// vers un fichier audio</label>
+    <input id="muUrl" placeholder="https://...mp3">
+    <button class="ok" style="width:100%;margin-top:6px" onclick="addSong()">➕ Ajouter à la liste</button>
+    <div id="muProg" class="small" style="margin-top:8px"></div>
+  </div>
+  <div id="muList">Chargement...</div>
+</div>
+
 <div id="contactsView" style="display:none">
   <button class="ok" style="width:100%" onclick="openContact()">➕ Nouveau contact ou réseau</button>
   <div id="ctForm" class="card" style="display:none">
@@ -252,7 +288,7 @@ async function api(action, data = {}) {
 const $ = id => document.getElementById(id);
 
 function show(t) {
-  ["orders", "products", "clients", "wheel", "history", "reviews", "bot", "promos", "msgs", "contacts", "acces"].forEach(n => {
+  ["orders", "products", "clients", "wheel", "history", "reviews", "bot", "promos", "msgs", "contacts", "acces", "music"].forEach(n => {
     $(n + "View").style.display = n === t ? "block" : "none";
     $("tab" + n.charAt(0).toUpperCase() + n.slice(1)).className = n === t ? "on" : "";
   });
@@ -266,8 +302,30 @@ function show(t) {
   else if (t === "msgs") loadMsgs();
   else if (t === "contacts") loadContacts();
   else if (t === "acces") loadAcces();
+  else if (t === "music") loadMusic();
   else loadHistory();
 }
+
+/* ---------- VÉRIFICATION D'UN CODE DE GAIN ---------- */
+async function checkCode() {
+  const box = $("gcRes"), code = $("gcIn").value.trim();
+  if (!code) { box.textContent = "Entre un code."; return; }
+  box.style.color = ""; box.textContent = "Vérification...";
+  try {
+    const r = await api("admin_check_code", { code });
+    if (!r.ok) { box.style.color = "#ff6a6a"; box.textContent = "❌ " + r.error; return; }
+    const st = { en_attente: "en attente", validee: "validée", annulee: "annulée" };
+    let t = "✅ CODE VALIDE : " + r.code + "\n🎁 Gain : " + r.label +
+      "\n👤 Appartient à : " + (r.username ? "@" + r.username : "ID " + r.telegram_id) + "  (vérifie que c'est bien le client avec qui tu parles)" +
+      "\n📅 Gagné le : " + new Date(r.won_at).toLocaleString("fr-FR") + "\n";
+    if (r.used && r.order) t += "📦 DÉJÀ UTILISÉ dans la commande #" + r.order.id + " (" + (st[r.order.status] || r.order.status) + ", " + Number(r.order.total).toFixed(2) + " €)";
+    else if (r.used) t += "📦 Déjà utilisé dans une commande.";
+    else t += "🟢 Pas encore utilisé : il ne compte que si le client le choisit au panier (il apparaîtra alors sur ton ticket du bot).";
+    box.style.color = r.used ? "#ffb347" : "#7be07b";
+    box.textContent = t;
+  } catch (e) { box.style.color = "#ff6a6a"; box.textContent = "Erreur : " + e.message; }
+}
+$("gcIn").addEventListener("keydown", e => { if (e.key === "Enter") checkCode(); });
 
 /* ---------- COMMANDES ---------- */
 async function loadOrders() {
@@ -1099,6 +1157,84 @@ async function acCheck() { try { await api("admin_bot_check"); } catch (e) { ale
 async function acClear() { try { await api("admin_events_clear"); } catch (e) { alert(e.message); } loadAcces(); }
 async function acCron() {
   try { const r = await api("admin_cron_setup"); const t = $("acCronSql"); t.value = r.sql; t.style.display = "block"; t.select(); } catch (e) { alert(e.message); }
+}
+
+/* ---------- MUSIQUE ---------- */
+let SONGS_ADM = [];
+async function loadMusic() {
+  const list = $("muList");
+  try {
+    const d = await api("admin_music");
+    $("muEn").value = d.enabled ? "1" : "0"; $("muAuto").value = d.autoplay ? "1" : "0"; $("muShuf").value = d.shuffle ? "1" : "0";
+    SONGS_ADM = d.songs || [];
+    list.innerHTML = "";
+    if (!SONGS_ADM.length) { list.innerHTML = '<div class="small">Aucune chanson : le lecteur utilise la chanson d\'origine. Ajoute-en une ci-dessus.</div>'; return; }
+    SONGS_ADM.forEach((c, i) => {
+      const card = document.createElement("div"); card.className = "card";
+      const t = document.createElement("div"); t.style.whiteSpace = "pre-line";
+      t.textContent = (i + 1) + ". " + c.title + (c.active ? "" : "  (masquée)") + "\n" + c.url.slice(0, 70) + (c.url.length > 70 ? "…" : "");
+      card.appendChild(t);
+      const au = document.createElement("audio"); au.controls = true; au.preload = "none"; au.src = c.url; au.style.cssText = "width:100%;margin:8px 0";
+      card.appendChild(au);
+      const r = document.createElement("div"); r.className = "row";
+      const mk = (cls, txt, fn) => { const b = document.createElement("button"); b.className = cls; b.textContent = txt; b.onclick = fn; r.appendChild(b); };
+      mk("ok", "⬆", () => moveSong(i, -1));
+      mk("ok", "⬇", () => moveSong(i, 1));
+      mk("ok", "✏️", async () => {
+        const nt = prompt("Nouveau titre :", c.title); if (!nt || !nt.trim()) return;
+        try { await api("admin_save_song", { song: { ...c, title: nt.trim() } }); } catch (e) { alert(e.message); } loadMusic();
+      });
+      mk("no", c.active ? "⏸ Masquer" : "▶️ Afficher", async () => {
+        try { await api("admin_save_song", { song: { ...c, active: !c.active } }); } catch (e) { alert(e.message); } loadMusic();
+      });
+      mk("del", "🗑", async () => {
+        if (!confirm("Supprimer « " + c.title + " » ?")) return;
+        try { await api("admin_delete_song", { id: c.id }); } catch (e) { alert(e.message); } loadMusic();
+      });
+      card.appendChild(r); list.appendChild(card);
+    });
+  } catch (e) { list.textContent = "Erreur : " + e.message; }
+}
+async function moveSong(i, d) {
+  const j = i + d; if (j < 0 || j >= SONGS_ADM.length) return;
+  const ids = SONGS_ADM.map(x => x.id); [ids[i], ids[j]] = [ids[j], ids[i]];
+  try { await api("admin_songs_reorder", { ids }); } catch (e) { alert(e.message); }
+  loadMusic();
+}
+async function saveMusicCfg() {
+  try {
+    await api("admin_music_save", { enabled: $("muEn").value === "1", autoplay: $("muAuto").value === "1", shuffle: $("muShuf").value === "1" });
+    $("muMsg").textContent = "Enregistré ✓ (les clients le voient à leur prochaine ouverture)";
+  } catch (e) { $("muMsg").textContent = "Erreur : " + e.message; }
+}
+async function addSong() {
+  const prog = $("muProg"), f = $("muFile").files[0];
+  let title = $("muTitle").value.trim(), url = $("muUrl").value.trim();
+  try {
+    if (!f && !url) { prog.textContent = "Choisis un fichier ou colle un lien."; return; }
+    if (f) {
+      if (f.size > 25 * 1024 * 1024) { prog.textContent = "Fichier trop lourd (" + Math.round(f.size / 1048576) + " Mo, maximum 25 Mo)."; return; }
+      prog.textContent = "Préparation...";
+      const ext = (f.name.split(".").pop() || "mp3").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5);
+      const r = await api("admin_song_upload_url", { ext });
+      await new Promise((resolve, reject) => {
+        const x = new XMLHttpRequest();
+        x.open("PUT", r.signedUrl);
+        x.upload.onprogress = e => { if (e.lengthComputable) prog.textContent = "Envoi de la chanson : " + Math.round(e.loaded / e.total * 100) + " %"; };
+        x.onload = () => (x.status >= 200 && x.status < 300) ? resolve() : reject(new Error("Envoi refusé (" + x.status + ") " + String(x.responseText).slice(0, 120)));
+        x.onerror = () => reject(new Error("Connexion perdue pendant l'envoi"));
+        const fd = new FormData(); fd.append("cacheControl", "3600"); fd.append("", f);
+        x.send(fd);
+      });
+      url = r.publicUrl;
+      if (!title) title = f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ");
+    }
+    if (!title) title = "Chanson";
+    await api("admin_save_song", { song: { title, url, active: true } });
+    $("muTitle").value = ""; $("muUrl").value = ""; $("muFile").value = "";
+    prog.textContent = "Chanson ajoutée ✓";
+    loadMusic();
+  } catch (e) { prog.textContent = "Erreur : " + e.message; }
 }
 
 /* ---------- CONTACTS ET RÉSEAUX ---------- */
