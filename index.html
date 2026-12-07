@@ -1689,7 +1689,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
   let last = 0, parked = false;
   /* pendant les jeux, les étincelles de fond s'arrêtent : l'écran est plus fluide */
   setInterval(() => {
-    window.__sparksOff = ["gamesSection", "wheel", "slotSection", "roSection"].some(id => {
+    window.__sparksOff = ["gamesSection", "wheel", "slotSection", "roSection", "ldSection"].some(id => {
       const e = document.getElementById(id); return e && !e.classList.contains("hidden");
     });
   }, 400);
@@ -3732,6 +3732,364 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
 </script>
 
   
+<style id="ladderCss">
+#ldSection{padding-bottom:120px}
+#ldSection .back{margin-bottom:8px}
+.ld-wrap{max-width:440px;margin:0 auto}
+.ld-frame{position:relative;padding:16px 12px 22px;border-radius:28px;overflow:hidden;border:1.5px solid rgba(255,90,50,.7);
+  background:radial-gradient(120% 45% at 50% 100%,rgba(255,70,20,.30),transparent 60%),
+  repeating-linear-gradient(45deg,rgba(255,255,255,.015) 0 2px,transparent 2px 7px),linear-gradient(180deg,#16060b,#050203);
+  box-shadow:0 0 0 1px rgba(0,0,0,.8),0 0 30px rgba(255,60,30,.28),0 18px 40px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,200,160,.2)}
+.ld-top{display:flex;align-items:center;justify-content:center;gap:10px}
+.ld-orn{flex:1;max-width:44px;height:2px;background:linear-gradient(90deg,transparent,#ff7a18,transparent);box-shadow:0 0 8px #ff5a1f}
+.ld-title{margin:0;text-align:center;font-family:var(--fontTitle,Anton,Impact,sans-serif);font-size:27px;line-height:1.05;letter-spacing:3px;text-transform:uppercase;
+  background:linear-gradient(180deg,#FFE9B8,#ff9a2e 48%,#e11d2e);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 8px rgba(255,70,30,.6))}
+.ld-sub{text-align:center;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:rgba(255,170,120,.75);margin:3px 0 10px}
+.ld-bal{display:flex;justify-content:center;align-items:baseline;gap:8px;margin:0 auto 12px;padding:7px 20px;width:fit-content;border-radius:999px;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:rgba(255,230,200,.85);
+  background:linear-gradient(180deg,#2a0d12,#10050a);border:1.5px solid #ff7a18;box-shadow:0 0 16px rgba(255,90,40,.35),inset 0 1px 0 rgba(255,200,150,.2)}
+.ld-bal b{color:#FFD76A;font-size:21px;font-family:var(--fontTitle,Anton,Impact,sans-serif);letter-spacing:1px}
+.ld-main{display:grid;grid-template-columns:1.05fr .95fr;gap:10px;align-items:start}
+.ld-ladder{position:relative;display:flex;flex-direction:column;gap:5px;padding:0 12px}
+.ld-ladder::before,.ld-ladder::after{content:"";position:absolute;top:-4px;bottom:-4px;width:5px;border-radius:3px;background:linear-gradient(180deg,#FFF3B0,#c79a2e 50%,#6b4f12);box-shadow:0 0 8px rgba(255,200,80,.4)}
+.ld-ladder::before{left:2px}.ld-ladder::after{right:2px}
+.ld-r{position:relative;display:flex;justify-content:space-between;align-items:center;height:33px;padding:0 10px;border-radius:8px;font-size:10px;letter-spacing:.8px;
+  color:rgba(255,225,190,.42);background:rgba(255,255,255,.04);border:1px solid rgba(255,215,106,.16);transition:transform .25s,box-shadow .25s,background .25s}
+.ld-r .ld-v{font-family:var(--fontTitle,Anton,Impact,sans-serif);font-size:15px;letter-spacing:.5px;font-weight:400}
+.ld-r.done{color:#ffe9a8;background:linear-gradient(90deg,rgba(255,215,106,.32),rgba(255,215,106,.1));border-color:rgba(255,215,106,.6)}
+.ld-r.cur{color:#241700;background:linear-gradient(180deg,#FFF3B0,#FFD76A 50%,#D4AF37);border-color:#fff3b0;box-shadow:0 0 18px rgba(255,215,106,.85);transform:scale(1.05);z-index:1}
+.ld-r.nxt{color:#ffb9a3;border-color:#ff4a2a;box-shadow:0 0 12px rgba(255,70,40,.55);animation:ldNxt .9s ease-in-out infinite alternate}
+@keyframes ldNxt{to{box-shadow:0 0 22px rgba(255,70,40,.95);background:rgba(255,60,30,.14)}}
+.ld-r.pop{animation:ldPop .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes ldPop{from{transform:scale(.85)}to{transform:scale(1.05)}}
+.ld-side{position:relative;text-align:center;padding-top:4px}
+.ld-coinw{perspective:620px;width:104px;height:104px;margin:0 auto;animation:ldFloat 2.6s ease-in-out infinite;filter:drop-shadow(0 0 14px rgba(255,150,40,.55))}
+@keyframes ldFloat{50%{transform:translateY(-6px)}}
+.ld-coinw.wait{animation:ldWait .32s ease-in-out infinite alternate}
+@keyframes ldWait{from{transform:scale(1) rotate(-4deg);filter:drop-shadow(0 0 12px rgba(255,150,40,.6))}to{transform:scale(1.12) rotate(4deg);filter:drop-shadow(0 0 28px rgba(255,70,30,.95))}}
+.ld-coin{position:relative;width:100%;height:100%;transform-style:preserve-3d}
+.ld-f{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.ld-f svg{width:100%;height:100%;display:block}
+.ld-f.bk{transform:rotateY(180deg)}
+.ld-potl{margin-top:10px;font-size:11px;letter-spacing:3px;color:rgba(255,190,140,.8)}
+.ld-pot{font-family:var(--fontTitle,Anton,Impact,sans-serif);font-size:46px;line-height:1.05;color:#FFD76A;text-shadow:0 0 16px rgba(255,170,40,.7)}
+.ld-pot.up{animation:ldUp .5s ease-out}.ld-pot.dn{color:#ff4a3a;text-shadow:0 0 18px rgba(255,60,40,.9)}
+@keyframes ldUp{40%{transform:scale(1.22)}}
+.ld-potu{font-size:12px;opacity:.7;letter-spacing:2px}
+.ld-sp{position:absolute;left:50%;top:52px;width:7px;height:7px;margin:-3px;border-radius:50%;background:radial-gradient(circle,#fff,#ffd76a 60%,#ff9d00);box-shadow:0 0 8px #ffb300;pointer-events:none;
+  animation:ldSp .85s ease-out forwards}
+@keyframes ldSp{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+.ld-fire{position:relative;height:44px;margin:8px -12px -22px;overflow:hidden;pointer-events:none}
+.ld-fire i{position:absolute;bottom:-6px;width:19%;height:78%;border-radius:50% 50% 25% 25%/85% 85% 20% 20%;
+  background:linear-gradient(0deg,#ff2d0a,#ff8a00 55%,rgba(255,225,110,0));filter:blur(2px);transform-origin:50% 100%;animation:ldFl .9s ease-in-out infinite alternate}
+.ld-fire i:nth-child(1){left:-3%}.ld-fire i:nth-child(2){left:11%;animation-delay:.2s}.ld-fire i:nth-child(3){left:26%;animation-delay:.45s}
+.ld-fire i:nth-child(4){left:41%;animation-delay:.1s}.ld-fire i:nth-child(5){left:56%;animation-delay:.35s}.ld-fire i:nth-child(6){left:71%;animation-delay:.25s}.ld-fire i:nth-child(7){left:85%;animation-delay:.5s}
+@keyframes ldFl{from{transform:scaleY(.7) scaleX(.95)}to{transform:scaleY(1.2) scaleX(1.05)}}
+.ld-fire.big i{height:130%;animation-duration:.25s}
+.ld-msg{position:relative;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-weight:800;color:#FFD76A;margin:30px 0 12px;padding:8px 12px;font-size:15px;
+  border-radius:14px;background:rgba(0,0,0,.55);border:1px solid rgba(255,120,60,.35)}
+.ld-msg small{display:block;font-weight:600;font-size:12px;opacity:.85;margin-top:2px;color:#ffd9bd}
+.ld-msg.bad{color:#ff6a55}
+.ld-chips{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin:6px 0 12px}
+.ld-chips button{position:relative;width:54px;height:54px;padding:0;border-radius:50%;font-weight:900;font-size:14px;color:#fff;border:0 !important;text-shadow:0 1px 2px rgba(0,0,0,.8);transition:transform .15s,box-shadow .15s;
+  --c1:#2b6fd6;--c2:#123d86;background:radial-gradient(circle,var(--c2) 0 42%,transparent 43%),repeating-conic-gradient(#fff 0 18deg,var(--c1) 18deg 45deg) !important;
+  box-shadow:0 4px 8px rgba(0,0,0,.7),inset 0 0 0 2px rgba(255,255,255,.35)}
+.ld-chips button::after{content:"";position:absolute;inset:4px;border-radius:50%;border:1.5px dashed rgba(255,255,255,.65);pointer-events:none}
+.ld-chips button[data-v="10"]{--c1:#2b6fd6;--c2:#123d86}.ld-chips button[data-v="20"]{--c1:#c8142d;--c2:#7d0a1b}
+.ld-chips button[data-v="50"]{--c1:#14a85a;--c2:#075c2f}.ld-chips button[data-v="100"]{--c1:#2a2a2e;--c2:#050506}
+.ld-chips button[data-v="200"]{--c1:#7026b9;--c2:#3b1068}.ld-chips button[data-v="500"]{--c1:#d97b00;--c2:#7a4200}
+.ld-chips button.on{transform:translateY(-6px) scale(1.12);box-shadow:0 0 0 3px #FFD76A,0 0 22px rgba(255,215,106,.9),0 10px 14px rgba(0,0,0,.7)}
+.ld-b{position:relative;overflow:hidden;display:block;width:100%;padding:16px 12px;border-radius:20px;font-family:var(--fontTitle,Anton,Impact,sans-serif);font-size:20px;letter-spacing:2px;transition:transform .12s,opacity .2s}
+.ld-b:active{transform:scale(.97)}.ld-b:disabled{opacity:.45;filter:saturate(.5);animation:none !important}
+.ld-b small{display:block;font-family:Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:.4px;opacity:.85;margin-top:2px}
+#ldBegin{border:2px solid #FFF3B0;color:#241700;background:linear-gradient(180deg,#FFF3B0,#FFD76A 40%,#D4AF37 72%,#9c7418);box-shadow:0 0 26px rgba(255,215,106,.55),0 10px 22px rgba(0,0,0,.7),inset 0 2px 0 rgba(255,255,255,.7)}
+#ldGo{border:2px solid #FFD76A;color:#fff;background:linear-gradient(180deg,#ff6a3a,#d4142a 55%,#8d0b1d);text-shadow:0 2px 4px rgba(0,0,0,.6);
+  box-shadow:0 0 26px rgba(255,60,30,.7),0 10px 22px rgba(0,0,0,.7),inset 0 2px 0 rgba(255,255,255,.35);animation:ldGoP 1.6s ease-in-out infinite}
+@keyframes ldGoP{50%{box-shadow:0 0 40px rgba(255,80,40,1),0 10px 22px rgba(0,0,0,.7),inset 0 2px 0 rgba(255,255,255,.35)}}
+#ldCash{margin-top:10px;border:2px solid #d9ffbf;color:#0c2a00;background:linear-gradient(180deg,#e6ffd0,#8fe05a 45%,#2f8f1f);box-shadow:0 0 18px rgba(120,220,80,.45),0 8px 18px rgba(0,0,0,.6),inset 0 2px 0 rgba(255,255,255,.6)}
+.ld-tabs{display:flex;gap:9px;margin:18px 0 10px}
+.ld-tabs button{flex:1;padding:11px;border-radius:14px;background:linear-gradient(180deg,#2a0d12,#10050a) !important;color:#ffd9bd !important;border:1.5px solid rgba(255,120,60,.5) !important;font-weight:800}
+.ld-tabs button.on{background:linear-gradient(180deg,#FFF3B0,#FFD76A 45%,#D4AF37) !important;color:#241700 !important}
+.ld-panel{display:none;padding:14px;border-radius:18px;background:linear-gradient(180deg,rgba(34,12,16,.95),rgba(10,4,7,.97));border:1px solid rgba(255,120,60,.45);font-size:13px;line-height:1.5;color:#f6e6d6}
+.ld-panel.on{display:block}
+.ld-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,120,60,.2)}
+.ld-row:last-child{border-bottom:0}.ld-row .lb{flex:1}.ld-row .gn{font-weight:800}.gn.ok{color:#9be86a}.gn.ko{color:#ff6a55}
+.ld-embers{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.ld-em{position:absolute;bottom:-8px;width:6px;height:6px;border-radius:50%;background:radial-gradient(circle,#fff3b0,#ff8a00 60%,#ff2d0a);box-shadow:0 0 8px #ff6a1f;animation:ldEm 1.8s ease-out forwards}
+@keyframes ldEm{to{transform:translate(var(--x),-520px);opacity:0}}
+.ld-flash{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 40%,rgba(255,40,30,.7),transparent 70%);opacity:0}
+.ld-flash.on{animation:ldFlash .7s ease-out}
+@keyframes ldFlash{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+.ld-frame.shake{animation:ldShake .5s}
+@keyframes ldShake{15%{transform:translate(-7px,2px)}30%{transform:translate(6px,-3px)}45%{transform:translate(-5px,2px)}60%{transform:translate(4px,-2px)}80%{transform:translate(-2px,1px)}}
+.gcard.ladg{background:radial-gradient(120% 90% at 85% 0%,rgba(225,29,46,.6),transparent 60%),linear-gradient(160deg,#1c070c,#09070D);border-color:#ff7a18}
+#ldCoins{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:36000}
+@media(max-width:360px){.ld-title{font-size:23px}.ld-chips button{width:48px;height:48px}.ld-pot{font-size:38px}}
+@media(prefers-reduced-motion:reduce){.ld-coinw,.ld-fire i,.ld-r.nxt,#ldGo,.ld-flash.on,.ld-frame.shake{animation:none !important}}
+</style>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const REDUCE = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const DPR = Math.min(devicePixelRatio || 1, 2);
+  const hap = (a, b) => { try { tg.HapticFeedback[a](b); } catch (_) {} };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const TOK = String(Math.random()); window.__ldTok = TOK;
+  let INFO = null, G = null, busy = false, keyPending = null, chip = 10, potShown = 0, potRaf = 0;
+
+  const FRONT = '<svg viewBox="0 0 100 100"><defs><radialGradient id="ldG" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#fffbe0"/><stop offset=".5" stop-color="#ffd75a"/><stop offset="1" stop-color="#9c6b00"/></radialGradient></defs>' +
+    '<circle cx="50" cy="50" r="47" fill="url(#ldG)" stroke="#7a5200" stroke-width="3"/><circle cx="50" cy="50" r="38" fill="none" stroke="#8a5d00" stroke-width="2" stroke-dasharray="3 4"/>' +
+    '<path d="M24 66L20 38l16 12 14-22 14 22 16-12-4 28z" fill="#7a4d00" stroke="#5a3800" stroke-width="2" stroke-linejoin="round"/><rect x="25" y="68" width="50" height="7" rx="2" fill="#7a4d00"/></svg>';
+  const BACK = '<svg viewBox="0 0 100 100"><defs><radialGradient id="ldR" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#ff6a55"/><stop offset=".55" stop-color="#c4122b"/><stop offset="1" stop-color="#4a0010"/></radialGradient></defs>' +
+    '<circle cx="50" cy="50" r="47" fill="url(#ldR)" stroke="#2a0008" stroke-width="3"/><circle cx="50" cy="52" r="38" fill="none" stroke="#ffb199" stroke-width="1.6" stroke-dasharray="3 4" opacity=".7"/>' +
+    '<path d="M22 40C18 24 26 14 36 10c-2 8 0 14 6 20z" fill="#14040a" stroke="#ffb199" stroke-width="1.5"/><path d="M78 40C82 24 74 14 64 10c2 8 0 14-6 20z" fill="#14040a" stroke="#ffb199" stroke-width="1.5"/>' +
+    '<path d="M30 44l14 6-14 4z M70 44L56 50l14 4z" fill="#ffe27a"/><path d="M32 66c6 8 30 8 36 0-4 14-32 14-36 0z" fill="#14040a" stroke="#ffb199" stroke-width="1.4"/></svg>';
+
+  /* ---------- écran ---------- */
+  const mine = document.createElement("section");
+  const clean = () => {
+    if (window.__ldTok !== TOK) return;
+    document.querySelectorAll("#ldSection").forEach(e => { if (e !== mine) e.remove(); });
+    document.querySelectorAll("#ldCard").forEach(e => { if (e.dataset.new !== TOK) e.remove(); });
+  };
+  clean();
+  const sec = mine;
+  sec.id = "ldSection"; sec.className = "hidden";
+  sec.innerHTML = '<button class="back" onclick="goGames()">← Jeux</button><div class="ld-wrap"><div class="ld-frame" id="ldFrame">' +
+    '<div class="ld-embers" id="ldEmbers"></div><div class="ld-flash" id="ldFlash"></div>' +
+    '<div class="ld-top"><span class="ld-orn"></span><h2 class="ld-title">L\'Échelle<br>du Diable</h2><span class="ld-orn"></span></div><div class="ld-sub">Monte… ou perds tout</div>' +
+    '<div class="ld-bal">Solde <b id="ldBal">0</b> pts</div>' +
+    '<div class="ld-main"><div class="ld-ladder" id="ldLadder"></div>' +
+    '<div class="ld-side" id="ldSide"><div class="ld-coinw" id="ldCoinW"><div class="ld-coin" id="ldCoin"><div class="ld-f">' + FRONT + '</div><div class="ld-f bk">' + BACK + '</div></div></div>' +
+    '<div class="ld-potl">EN JEU</div><div class="ld-pot" id="ldPot">0</div><div class="ld-potu">POINTS</div></div></div>' +
+    '<div class="ld-fire" id="ldFire"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>' +
+    '<div class="ld-msg" id="ldMsg">Choisis ta mise et commence à grimper.</div>' +
+    '<div id="ldStartBox"><div class="ld-chips" id="ldChips"></div><button class="ld-b" id="ldBegin">COMMENCER<small id="ldBeginS"></small></button></div>' +
+    '<div id="ldPlayBox" class="hidden"><button class="ld-b" id="ldGo">MONTER<small id="ldGoS"></small></button><button class="ld-b" id="ldCash">ENCAISSER<small id="ldCashS"></small></button></div>' +
+    '<div class="ld-tabs"><button data-p="ldRules">Règles</button><button data-p="ldHistP">Historique</button></div>' +
+    '<div class="ld-panel" id="ldRules"></div><div class="ld-panel" id="ldHistP"></div></div></div>';
+  $("products").insertAdjacentElement("afterend", sec);
+
+  const setMsg = (h, bad) => { const m = $("ldMsg"); m.innerHTML = h; m.classList.toggle("bad", !!bad); };
+  const setBal = v => { $("ldBal").textContent = v; points = v; };
+
+  /* ---------- affichage de l'échelle ---------- */
+  function render(popCur) {
+    const n = INFO ? INFO.rounds : 8, st = G ? G.stake : chip, cur = G ? G.round : 0;
+    let h = "";
+    for (let k = n; k >= 0; k--) {
+      const c = "ld-r" + (G ? (k < cur ? " done" : k === cur ? " cur" : k === cur + 1 ? " nxt" : "") : (k === 0 ? " cur" : ""));
+      h += '<div class="' + c + '"><span>' + (k === 0 ? "MISE" : "ÉTAGE " + k) + '</span><b class="ld-v">' + (st * (k + 1)) + "</b></div>";
+    }
+    $("ldLadder").innerHTML = h;
+    if (popCur) { const e = $("ldLadder").querySelector(".cur"); if (e) e.classList.add("pop"); }
+    const play = !!G;
+    $("ldStartBox").classList.toggle("hidden", play);
+    $("ldPlayBox").classList.toggle("hidden", !play);
+    if (play) {
+      $("ldGoS").textContent = "Tu risques " + G.pot + " pts";
+      $("ldGo").firstChild.nodeValue = "TENTER L'ÉTAGE " + (G.round + 1);
+      $("ldCash").firstChild.nodeValue = "ENCAISSER " + G.pot + " PTS";
+      $("ldCashS").textContent = G.round < 1 ? "Monte d'abord d'un étage" : "Sécurise ton gain";
+      $("ldGo").disabled = busy; $("ldCash").disabled = busy || G.round < 1;
+    } else {
+      $("ldBegin").firstChild.nodeValue = "COMMENCER · " + chip + " PTS";
+      $("ldBeginS").textContent = INFO ? "Mise de " + INFO.min_bet + " à " + INFO.max_bet + " pts" : "";
+      $("ldBegin").disabled = busy || !INFO || chip > points;
+    }
+    if (!busy) showPot(G ? G.pot : 0);
+  }
+  function showPot(v) { potShown = v; $("ldPot").textContent = v; }
+  function animPot(from, to, cls) {
+    cancelAnimationFrame(potRaf);
+    const el = $("ldPot"), t0 = performance.now(), dur = 700;
+    el.classList.remove("up", "dn"); void el.offsetWidth; el.classList.add(cls);
+    (function f(ts) {
+      const p = Math.min(1, (ts - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+      potShown = Math.round(from + (to - from) * e); el.textContent = potShown;
+      if (p < 1) potRaf = requestAnimationFrame(f); else setTimeout(() => el.classList.remove("up", "dn"), 600);
+    })(t0);
+  }
+  function chipsUI() {
+    const box = $("ldChips"); box.innerHTML = "";
+    [10, 20, 50, 100, 200, 500].filter(v => !INFO || (v >= INFO.min_bet && v <= INFO.max_bet)).forEach(v => {
+      const b = document.createElement("button"); b.textContent = v; b.dataset.v = v; if (v === chip) b.classList.add("on");
+      b.onclick = () => { if (busy) return; chip = v; chipsUI(); render(); }; box.appendChild(b);
+    });
+    if (INFO && !box.querySelector(".on") && box.firstChild) { chip = Number(box.firstChild.dataset.v); box.firstChild.classList.add("on"); }
+  }
+
+  /* ---------- effets ---------- */
+  function sparks(n) {
+    if (REDUCE) return;
+    const side = $("ldSide");
+    for (let i = 0; i < n; i++) {
+      const s = document.createElement("i"); s.className = "ld-sp";
+      const a = Math.random() * 6.283, d = 40 + Math.random() * 60;
+      s.style.setProperty("--dx", Math.cos(a) * d + "px"); s.style.setProperty("--dy", Math.sin(a) * d + "px");
+      side.appendChild(s); setTimeout(() => s.remove(), 900);
+    }
+  }
+  function burn() {
+    const fr = $("ldFrame"), fl = $("ldFlash"), fire = $("ldFire");
+    fl.classList.remove("on"); void fl.offsetWidth; fl.classList.add("on");
+    fr.classList.remove("shake"); void fr.offsetWidth; fr.classList.add("shake");
+    fire.classList.add("big"); setTimeout(() => fire.classList.remove("big"), 2600);
+    if (!REDUCE) {
+      const box = $("ldEmbers");
+      for (let i = 0; i < 22; i++) {
+        const e = document.createElement("i"); e.className = "ld-em";
+        e.style.left = Math.random() * 100 + "%"; e.style.setProperty("--x", (Math.random() - .5) * 90 + "px");
+        e.style.animationDuration = (1.4 + Math.random() * 1.2) + "s"; e.style.animationDelay = (Math.random() * .35) + "s";
+        box.appendChild(e); setTimeout(() => e.remove(), 3000);
+      }
+    }
+    hap("notificationOccurred", "error");
+  }
+  function coins(ms) {
+    if (REDUCE) return;
+    let cv = $("ldCoins");
+    if (!cv) { cv = document.createElement("canvas"); cv.id = "ldCoins"; document.body.appendChild(cv); }
+    cv.width = innerWidth * DPR; cv.height = innerHeight * DPR;
+    const x = cv.getContext("2d"); x.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const it = [], t0 = performance.now();
+    (function f(t) {
+      const el = t - t0; x.clearRect(0, 0, innerWidth, innerHeight);
+      if (el > ms + 2200) { cv.remove(); return; }
+      if (el < ms) for (let k = 0; k < 2; k++) it.push({ x: Math.random() * innerWidth, y: -15, vy: 3 + Math.random() * 4, r: 8 + Math.random() * 8, p: Math.random() * 6 });
+      it.forEach(c => { c.y += c.vy; c.p += .2; x.save(); x.translate(c.x, c.y); x.scale(Math.max(.15, Math.abs(Math.cos(c.p))), 1);
+        x.fillStyle = "#D4AF37"; x.beginPath(); x.arc(0, 0, c.r, 0, 6.283); x.fill(); x.fillStyle = "#FFD76A"; x.beginPath(); x.arc(0, 0, c.r * .75, 0, 6.283); x.fill(); x.restore(); });
+      requestAnimationFrame(f);
+    })(t0);
+  }
+  async function flip(win) {
+    const coin = $("ldCoin"), deg = win ? 1440 : 1620;
+    if (REDUCE) { coin.style.transform = "rotateY(" + (win ? 0 : 180) + "deg)"; await sleep(300); return; }
+    const a = coin.animate([{ transform: "rotateY(0deg)" }, { transform: "rotateY(" + deg + "deg)" }], { duration: 1400, easing: "cubic-bezier(.2,.7,.25,1)", fill: "forwards" });
+    await a.finished;
+    coin.style.transform = "rotateY(" + (win ? 0 : 180) + "deg)"; a.cancel();
+  }
+
+  /* ---------- infos, règles, historique ---------- */
+  async function loadInfo() {
+    try { INFO = await api("ladder_info"); } catch (e) { return; }
+    const m = document.querySelector("#ldCard .gm"); if (m) m.textContent = "⭐ " + points + " pts · mise de " + INFO.min_bet + " à " + INFO.max_bet + " pts";
+    if (!busy) G = INFO.game ? { id: INFO.game.id, stake: INFO.game.stake, round: INFO.game.round, pot: INFO.game.pot } : null;
+    $("ldRules").innerHTML =
+      '<div class="ld-row"><div class="lb">1. Tu choisis ta mise et tu commences.</div></div>' +
+      '<div class="ld-row"><div class="lb">2. À chaque étage réussi, ton gain en jeu augmente de ta mise.</div></div>' +
+      '<div class="ld-row"><div class="lb">3. Tu peux encaisser quand tu veux, dès le 1er étage.</div></div>' +
+      '<div class="ld-row"><div class="lb">4. Mais si tu rates un étage, tu perds <b>tout</b> ce que tu avais en jeu.</div></div>' +
+      '<div style="margin-top:8px;opacity:.85">Plus tu montes, plus c\'est risqué : les chances baissent à chaque étage. Au sommet (' + INFO.rounds + ' étages), ton gain est encaissé automatiquement. Le résultat est tiré au hasard par le serveur ; chaque partie est enregistrée et créditée une seule fois. Jeu réservé aux personnes majeures : joue avec modération.</div>';
+    chipsUI(); setBal(INFO.points); render();
+    if (G && !busy) setMsg("Partie en cours : continue ou encaisse.");
+  }
+  const ago = t => { const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 1 ? "à l'instant" : m < 60 ? "il y a " + m + " min" : m < 1440 ? "il y a " + Math.round(m / 60) + " h" : new Date(t).toLocaleDateString("fr-FR"); };
+  async function loadHist() {
+    let rows = []; try { rows = await api("ladder_history"); } catch (e) {}
+    $("ldHistP").innerHTML = rows.length ? rows.map(r => '<div class="ld-row"><div class="lb">Mise ' + r.stake + " · étage " + r.round +
+      ' <span style="opacity:.6;font-size:11px">· ' + ago(r.created_at) + '</span></div><div class="gn ' + (r.status === "cashed" ? "ok" : "ko") + '">' +
+      (r.status === "cashed" ? "+" + (r.payout - r.stake) : "−" + r.stake) + "</div></div>").join("") : "Aucune partie pour l'instant.";
+  }
+  document.querySelectorAll(".ld-tabs button").forEach(b => b.onclick = () => {
+    const on = b.classList.contains("on");
+    document.querySelectorAll(".ld-tabs button,.ld-panel").forEach(x => x.classList.remove("on"));
+    if (!on) { b.classList.add("on"); $(b.dataset.p).classList.add("on"); if (b.dataset.p === "ldHistP") loadHist(); }
+  });
+
+  /* ---------- les actions ---------- */
+  async function begin() {
+    if (busy || !INFO) return;
+    if (chip > points) { setMsg("Solde insuffisant pour cette mise.", true); return; }
+    busy = true; render();
+    if (!keyPending) keyPending = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2));
+    try {
+      const r = await api("ladder_start", { key: keyPending, stake: chip }); keyPending = null;
+      G = { id: r.id, stake: r.stake, round: r.round, pot: r.pot };
+      $("ldCoin").style.transform = "rotateY(0deg)";
+      setBal(r.points); hap("impactOccurred", "medium");
+      setMsg("C'est parti ! Tu mets <b>" + G.stake + " pts</b> en jeu.<small>Tente le 1er étage… ou pas.</small>");
+    } catch (e) {
+      if (!(e instanceof TypeError)) keyPending = null;
+      setMsg(e instanceof TypeError ? "Connexion perdue, réessaie." : e.message, true);
+    }
+    busy = false; render(); sparks(8);
+  }
+  async function step() {
+    if (busy || !G) return;
+    busy = true; render();
+    const from = G, cw = $("ldCoinW"), t0 = performance.now();
+    setMsg("Tu retiens ton souffle…"); cw.classList.add("wait"); hap("impactOccurred", "heavy");
+    let res;
+    try { res = await api("ladder_step", { game: from.id, round: from.round }); }
+    catch (e) {
+      cw.classList.remove("wait");
+      setMsg(e instanceof TypeError ? "Connexion perdue, réessaie." : e.message, true);
+      busy = false; render(); return;
+    }
+    const w = 500 - (performance.now() - t0); if (w > 0) await sleep(w);
+    cw.classList.remove("wait");
+    const lost = res.status === "lost", moved = res.round > from.round;
+    if (!lost && !moved) {                                  /* partie déjà réglée ailleurs : on se remet à jour */
+      busy = false; await loadInfo(); return;
+    }
+    await flip(!lost);
+    if (lost) {
+      burn(); animPot(from.pot, 0, "dn"); setBal(res.points);
+      setMsg("💀 Tout est parti en fumée…<small>Tu perds " + from.pot + " pts</small>", true);
+      G = null; busy = false; render(); showPot(0); $("ldPot").classList.add("dn"); loadHist(); return;
+    }
+    if (res.status === "cashed") {                            /* sommet atteint : encaissé automatiquement */
+      sparks(18); coins(2600); animPot(from.pot, res.pot, "up"); setBal(res.points);
+      setMsg("👑 SOMMET ATTEINT !<small>+" + res.payout + " pts encaissés (gain net +" + (res.payout - res.stake) + ")</small>");
+      hap("notificationOccurred", "success"); G = null; busy = false; render(); showPot(res.pot); loadHist(); return;
+    }
+    G = { id: res.id, stake: res.stake, round: res.round, pot: res.pot };
+    sparks(14); animPot(from.pot, res.pot, "up"); hap("notificationOccurred", "success");
+    setMsg("Étage " + G.round + " réussi ! <b>+" + G.stake + " pts</b><small>Encaisse… ou monte encore.</small>");
+    busy = false; render(true); showPot(from.pot); animPot(from.pot, res.pot, "up");
+  }
+  async function cash() {
+    if (busy || !G || G.round < 1) return;
+    busy = true; render();
+    try {
+      const r = await api("ladder_cash", { game: G.id });
+      const was = G; coins(2200); setBal(r.points); hap("notificationOccurred", "success");
+      setMsg("✅ Encaissé ! <b>+" + r.payout + " pts</b><small>Gain net +" + (r.payout - was.stake) + " pts</small>");
+      animPot(was.pot, 0, "up"); G = null; busy = false; render(); loadHist(); return;
+    } catch (e) {
+      setMsg(e instanceof TypeError ? "Connexion perdue, réessaie." : e.message, true);
+    }
+    busy = false; render();
+  }
+  $("ldBegin").onclick = begin; $("ldGo").onclick = step; $("ldCash").onclick = cash;
+
+  /* ---------- navigation ---------- */
+  function hideLd() { sec.classList.add("hidden"); }
+  $("navBar").addEventListener("click", hideLd, true);
+  ["goHome", "goCart", "showHome", "openCategory", "openWheel", "openSlot"].forEach(n => {
+    const b = window[n]; if (b) window[n] = function () { hideLd(); return b.apply(this, arguments); };
+  });
+  const prev = window.goGames;
+  function inject() {
+    if (window.__ldTok !== TOK) return;
+    const g = $("gamesSection"); clean(); if (!g || $("ldCard")) return;
+    const c = document.createElement("div");
+    c.id = "ldCard"; c.dataset.new = TOK; c.className = "gcard ladg";
+    c.innerHTML = '<div class="gb"><h3>L\'Échelle du Diable</h3><p>Monte étage par étage… mais un faux pas et tu perds tout ce que tu as gagné.</p><span class="gm">⭐ ' + points + ' pts' + (INFO ? " · mise de " + INFO.min_bet + " à " + INFO.max_bet + " pts" : "") + '</span><button>Jouer</button></div>';
+    c.querySelector("button").onclick = openLd;
+    const soon = g.querySelector(".gcard.soon"); soon ? g.insertBefore(c, soon) : g.appendChild(c);
+  }
+  window.goGames = function () { hideLd(); prev.apply(this, arguments); inject(); };
+  function openLd() {
+    clean(); prev(); $("gamesSection").classList.add("hidden"); sec.classList.remove("hidden");
+    if (window.setNav) setNav("navGames");
+    window.scrollTo({ top: 0 }); setBal(points); render(); loadInfo(); loadHist();
+  }
+  window.openLadder = openLd;
+  addEventListener("load", () => { clean(); inject(); });
+  setTimeout(() => { clean(); inject(); }, 1500);
+})();
+</script>
 <style id="cascadeCss">
 /* entrée en cascade : une colonne arrive par la gauche, l'autre par la droite */
 @keyframes cascIn{from{opacity:0;transform:translateX(var(--dx,-40px)) scale(.96)}to{opacity:1;transform:none}}
@@ -3950,3 +4308,4 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
 </body>
 </html>
  
+
