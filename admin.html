@@ -105,6 +105,7 @@ label{font-size:13px;opacity:.8}
 
   <div class="card" id="slotAdm">Chargement...</div>
   <div class="card" id="rouAdm">Chargement...</div>
+  <div class="card" id="ladAdm">Chargement...</div>
 
   <button class="ok" style="width:100%" onclick="openPrize()">➕ Nouveau lot</button>
   <div id="wForm" class="card">
@@ -258,7 +259,7 @@ function show(t) {
   if (t === "orders") loadOrders();
   else if (t === "products") loadProducts();
   else if (t === "clients") loadClients();
-  else if (t === "wheel") { loadWheel(); loadSlotAdmin(); loadRouAdmin(); }
+  else if (t === "wheel") { loadWheel(); loadSlotAdmin(); loadRouAdmin(); loadLadAdmin(); }
   else if (t === "reviews") loadReviews();
   else if (t === "bot") loadBot();
   else if (t === "promos") loadPromos();
@@ -984,6 +985,42 @@ function rouEst() {
 async function saveRou() {
   try { await api("admin_roulette_save", { min_bet: $("rMin").value, max_bet: $("rMax").value, hard: $("rHard").value }); $("rMsg").textContent = "Enregistré ✓"; }
   catch (e) { $("rMsg").textContent = "Erreur : " + e.message; }
+}
+
+/* ---------- ÉCHELLE DU DIABLE ---------- */
+async function loadLadAdmin() {
+  const box = $("ladAdm");
+  try {
+    const d = await api("admin_ladder_get");
+    const c = d.cfg;
+    box.innerHTML = '<h3 style="margin-top:0">😈 Échelle du diable</h3><div class="small">Le joueur mise, monte d\'étage en étage (+sa mise à chaque étage réussi) et peut encaisser quand il veut. S\'il rate, il perd tout ce qu\'il avait en jeu. Le tirage se fait sur le serveur, les chances ne sont jamais affichées au joueur.</div>' +
+      '<label>Mise minimum (pts)</label><input id="lMin" type="number" min="1" value="' + c.min_bet + '">' +
+      '<label>Mise maximum (pts)</label><input id="lMax" type="number" min="1" value="' + c.max_bet + '">' +
+      '<label>Chance de réussir le 1er étage (%) : 5 à 95</label><input id="lStart" type="number" min="5" max="95" value="' + c.start + '" oninput="ladEst()">' +
+      '<label>Baisse de chance à chaque étage (%) : 0 à 60</label><input id="lDecay" type="number" min="0" max="60" value="' + c.decay + '" oninput="ladEst()">' +
+      '<label>Nombre d\'étages maximum (2 à 15) : au sommet, le gain est encaissé automatiquement</label><input id="lRounds" type="number" min="2" max="15" value="' + c.rounds + '" oninput="ladEst()">' +
+      '<div id="lEst" class="small" style="margin-top:6px"></div>' +
+      '<button class="ok" style="width:100%;margin-top:6px" onclick="saveLad()">💾 Enregistrer</button><div id="lMsg" class="small" style="margin-top:8px"></div>' +
+      '<div class="small" style="margin-top:8px">Parties terminées : ' + d.stats.games + " · dont perdues : " + d.stats.lost + " · Mises : " + d.stats.staked + " pts · Gains versés : " + d.stats.paid + " pts" +
+      (d.stats.staked ? " · Retour réel : " + (d.stats.paid / d.stats.staked * 100).toFixed(1) + " %" : "") + "</div>";
+    ladEst();
+  } catch (e) { box.textContent = "Erreur : " + e.message; }
+}
+function ladEst() {
+  const st = Math.min(95, Math.max(5, Number($("lStart").value) || 45)), dc = Math.min(60, Math.max(0, Number($("lDecay").value) || 0)) / 100;
+  const rd = Math.min(15, Math.max(2, Math.round(Number($("lRounds").value) || 8)));
+  let prod = 1, out = [];
+  for (let k = 1; k <= rd; k++) {
+    prod *= Math.max(3, st * Math.pow(1 - dc, k - 1)) / 100;
+    out.push("étage " + k + " : " + ((k + 1) * prod * 100).toFixed(0) + " %");
+  }
+  $("lEst").innerHTML = "Retour joueur estimé s'il encaisse à chaque étage (100 % = équitable) :<br>" + out.join(" · ");
+}
+async function saveLad() {
+  try {
+    await api("admin_ladder_save", { min_bet: $("lMin").value, max_bet: $("lMax").value, start: $("lStart").value, decay: $("lDecay").value, rounds: $("lRounds").value });
+    $("lMsg").textContent = "Enregistré ✓";
+  } catch (e) { $("lMsg").textContent = "Erreur : " + e.message; }
 }
 
 /* ---------- ACCÈS ET BOTS ---------- */
