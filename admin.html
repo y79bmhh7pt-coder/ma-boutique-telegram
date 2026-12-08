@@ -97,6 +97,13 @@ label{font-size:13px;opacity:.8}
 </div>
 
 <div id="clientsView" style="display:none">
+  <div class="card">
+    <h3 style="margin-top:0">🎥 Vidéo explicative de la vérification</h3>
+    <div class="small">Montrée au client sur l'écran de vérification de sa 1re commande (comment filmer sa vidéo ronde). Mp4, mov ou webm, 50 Mo maximum.</div>
+    <input id="vvFile" type="file" accept="video/*" onchange="uploadVerifVideo()">
+    <div id="vvBar" class="small" style="margin-top:6px"></div>
+    <div id="vvBox"></div>
+  </div>
   <input id="cSearch" placeholder="🔍 Chercher un @pseudo ou un ID" oninput="renderClients()">
   <div id="cCount" class="small"></div>
   <div id="cList">Chargement...</div>
@@ -294,7 +301,7 @@ function show(t) {
   });
   if (t === "orders") loadOrders();
   else if (t === "products") loadProducts();
-  else if (t === "clients") loadClients();
+  else if (t === "clients") { loadClients(); loadVerifVideo(); }
   else if (t === "wheel") { loadWheel(); loadSlotAdmin(); loadRouAdmin(); loadLadAdmin(); }
   else if (t === "reviews") loadReviews();
   else if (t === "bot") loadBot();
@@ -307,9 +314,11 @@ function show(t) {
 }
 
 /* ---------- VÉRIFICATION D'UN CODE DE GAIN ---------- */
-async function checkCode() {
-  const box = $("gcRes"), code = $("gcIn").value.trim();
+const CODE_RE = /code ([A-Z0-9]{4}-[A-Z0-9]{4})/;
+async function checkCode(codeArg) {
+  const box = $("gcRes"), code = (codeArg || $("gcIn").value).trim();
   if (!code) { box.textContent = "Entre un code."; return; }
+  if (codeArg) $("gcIn").value = codeArg;
   box.style.color = ""; box.textContent = "Vérification...";
   try {
     const r = await api("admin_check_code", { code });
@@ -318,11 +327,21 @@ async function checkCode() {
     let t = "✅ CODE VALIDE : " + r.code + "\n🎁 Gain : " + r.label +
       "\n👤 Appartient à : " + (r.username ? "@" + r.username : "ID " + r.telegram_id) + "  (vérifie que c'est bien le client avec qui tu parles)" +
       "\n📅 Gagné le : " + new Date(r.won_at).toLocaleString("fr-FR") + "\n";
-    if (r.used && r.order) t += "📦 DÉJÀ UTILISÉ dans la commande #" + r.order.id + " (" + (st[r.order.status] || r.order.status) + ", " + Number(r.order.total).toFixed(2) + " €)";
-    else if (r.used) t += "📦 Déjà utilisé dans une commande.";
-    else t += "🟢 Pas encore utilisé : il ne compte que si le client le choisit au panier (il apparaîtra alors sur ton ticket du bot).";
-    box.style.color = r.used ? "#ffb347" : "#7be07b";
+    if (r.order) t += "📦 Lié à la commande #" + r.order.id + " (" + (st[r.order.status] || r.order.status) + ", " + Number(r.order.total).toFixed(2) + " €)\n";
+    if (r.redeemed_at) t += "🔴 DÉJÀ REMIS le " + new Date(r.redeemed_at).toLocaleString("fr-FR") + " : NE LE DONNE PAS UNE 2e FOIS.";
+    else t += "🟢 Pas encore remis. Quand tu as donné le gain, marque-le comme remis : il ne pourra plus jamais être utilisé.";
+    box.style.color = r.redeemed_at ? "#ff6a6a" : "#7be07b";
     box.textContent = t;
+    const b = document.createElement("button");
+    b.style.cssText = "display:block;width:100%;margin-top:10px";
+    if (r.redeemed_at) {
+      b.className = "no"; b.textContent = "↩️ Annuler (c'était une erreur)";
+      b.onclick = async () => { if (!confirm("Remettre ce gain à disponible ?")) return; try { await api("admin_redeem_code", { code: r.code, undo: true }); } catch (e) { alert(e.message); } checkCode(r.code); loadOrders(); };
+    } else {
+      b.className = "ok"; b.textContent = "✅ Marquer comme remis (utilisé)";
+      b.onclick = async () => { try { await api("admin_redeem_code", { code: r.code }); } catch (e) { alert(e.message); } checkCode(r.code); loadOrders(); };
+    }
+    box.appendChild(b);
   } catch (e) { box.style.color = "#ff6a6a"; box.textContent = "Erreur : " + e.message; }
 }
 $("gcIn").addEventListener("keydown", e => { if (e.key === "Enter") checkCode(); });
@@ -367,6 +386,14 @@ async function loadOrders() {
       ct.onclick = () => openChat(o.username, o.telegram_id);
       r.append(v, n, ct);
       c.appendChild(r);
+      const gm = String(o.bon || "").match(CODE_RE);
+      if (gm) {
+        const g = document.createElement("button");
+        g.className = "ok"; g.style.cssText = "display:block;width:100%;margin-top:8px";
+        g.textContent = "🎁 Vérifier / marquer le gain comme remis";
+        g.onclick = () => { window.scrollTo({ top: 0, behavior: "smooth" }); checkCode(gm[1]); };
+        c.appendChild(g);
+      }
       list.appendChild(c);
     });
   } catch (e) { list.textContent = "Erreur : " + e.message; }
