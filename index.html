@@ -1398,11 +1398,13 @@ setInterval(function () {
 (function () {
   let NEEDS_VIDEO = false;
   let BOT = null;
+  let VVIDEO = "";
 
   function cartTotal() { return cart.reduce((s, i) => s + Number(i.price), 0); }
 
   function openBot() {
-    if (tg && BOT && tg.openTelegramLink) tg.openTelegramLink("https://t.me/" + BOT);
+    if (tg && BOT && tg.openTelegramLink) tg.openTelegramLink("https://t.me/" + BOT);      /* le bot avec lequel la boutique est ouverte */
+    else if (BOT) window.open("https://t.me/" + BOT, "_blank");
     else if (tg && tg.close) tg.close();
   }
 
@@ -1441,7 +1443,7 @@ setInterval(function () {
           "</ul>" +
         "</div>" +
         '<div class="vpS vpM"><button class="vpGo" aria-label="Envoyer ma vidéo au bot"></button></div>' +
-        '<div class="vpVid"><video id="vpVideo" src="explication-verif.mp4" controls playsinline preload="metadata"></video></div>' +
+        '<div class="vpVid"><video id="vpVideo" controls playsinline preload="metadata"></video></div>' +
         '<div class="vpS vpD"><div id="vpAmt"></div></div>' +
         '<button class="vpGo2">➤ Envoyer ma vidéo au bot</button>' +
         '<div style="text-align:center"><button class="vpClose vpClose2">✕ Retour au panier</button></div>' +
@@ -1460,6 +1462,7 @@ setInterval(function () {
     a.style.fontSize = "calc(var(--v) * " + (66 * k) + ")";
 
     const v = o.querySelector("#vpVideo");
+    v.src = VVIDEO || "explication-verif.mp4";          /* vidéo réglée dans l'admin (onglet Clients) */
     v.onerror = () => {
       const p = v.parentNode;
       p.innerHTML = '<div class="none">La vidéo explicative arrive bientôt.</div>';
@@ -1516,6 +1519,7 @@ setInterval(function () {
   api("me").then(m => {
     NEEDS_VIDEO = !!m.needsVideo;
     BOT = m.botUsername || null;
+    VVIDEO = m.verifVideo || "";
     showVideoNotice();
   }).catch(() => {});
 })();
@@ -1564,22 +1568,23 @@ setInterval(function () {
       return;
     }
 
-    let message = "Bonjour, voici ma commande n°" + num + " :\n\n";
+    let message = "Salut frérot, voici ma commande n°" + num + " :\n\n";
     cart.forEach(item => {
-      message += "- " + item.name +
-        " | grammes : " + item.q +
-        " | Prix : " + money(item.price) + " €\n";
+      message += "- " + item.name + " | " + item.q + " g | " + money(item.price) + " €\n";
     });
     const total = cart.reduce((sum, item) => sum + item.price, 0);
     message += "\nTotal : " + money(total) + " €";
     message += "\nMode : " + mode.value;
     if (mode.value === "Livraison") {
-      message += "\n🚚 Frais de livraison en supplément.";
-      message += "\nLe prix sera communiqué en privé selon votre adresse.";
-      message += "\nAdresse : " + address;
+      message += "\n🚚 Pour la livraison, tu me dis combien ça fait selon mon adresse stp.";
+      message += "\nMon adresse : " + address;
       if (details) message += "\nPrécisions : " + details;
     }
-    if (bonText) message += "\n\n🎡🎁 Gain roue : " + bonText;
+    if (bonText) {                                   /* le gain et son code à la toute fin, pour que tu les vérifies dans l'admin */
+      const gm = bonText.match(/^(.*?)(?: · code ([A-Z0-9-]+))?$/);
+      message += "\n\n🎁 J'ai un gain de la roue : " + gm[1];
+      if (gm[2]) message += "\n🔑 Code du gain : " + gm[2];
+    }
 
     cart.length = 0;
     renderCart();
@@ -3056,8 +3061,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
   const enc = window.encodeURIComponent;
   window.encodeURIComponent = function (s) {
     if (last && Date.now() - last.at < 120000 && typeof s === "string" && s.indexOf("voici ma commande") >= 0) {
-      s = s.replace(/\nTotal : ([^\n]*)/, "\nSous-total : $1\nCode promo " + last.code + " : −" + money(last.discount) +
-        " €\nTotal à payer : " + money(last.total) + " €");
+      s = s.replace(/\nTotal : ([^\n]*)/, "\nTotal : $1\nCode promo " + last.code + " : −" + money(last.discount) +
+        " €\nÀ payer : " + money(last.total) + " €");
     }
     return enc(s);
   };
@@ -3434,8 +3439,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
   const enc = window.encodeURIComponent;
   window.encodeURIComponent = function (s) {
     if (typeof s === "string" && s.indexOf("voici ma commande") >= 0) {
-      s = s.replace(/^- (.+?) \| grammes : (\S+) \|/gm, (a, name, q) =>
-        UNITN[name] === "unit" ? "- " + name + " | quantité : " + lab(q, "unit") + " |" : a);
+      s = s.replace(/^- (.+?) \| (\S+) g \|/gm, (a, name, q) =>
+        UNITN[name] === "unit" ? "- " + name + " | " + lab(q, "unit") + " |" : a);
     }
     return enc(s);
   };
@@ -4360,7 +4365,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
     if (choice && typeof s === "string" && s.indexOf("voici ma commande") >= 0) {
       const note = $("pkNote").value.trim();
       s = s.replace("\nMode : Retrait sur place", "\nMode : Retrait sur place · " + LABEL[choice] +
-        (note ? "\nDemande spéciale / description : " + note : ""));
+        (note ? "\nMa demande / description : " + note : ""));
     }
     return enc(s);
   };
