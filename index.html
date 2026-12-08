@@ -1489,9 +1489,9 @@ setInterval(function () {
         renderCart();
         box.innerHTML =
           '<div class="vf"><h2>✅ Commande enregistrée</h2>' +
-          "<p>Dernière étape : ouvre la discussion avec le bot et envoie ta vidéo ronde (bouton caméra 🎥) " +
-          'en disant <b>« LABO EXPRESS 57 OFFICIEL »</b>, avec <b>' + amt + '</b> en main.</p>' +
-          '<p class="small">Sans cette vidéo, ta commande ne sera pas validée. Elle reste privée.</p></div>';
+          "<p>Dernière étape : le bot vient de t'envoyer les explications. Ouvre la discussion avec lui, filme ta vidéo ronde (bouton caméra 🎥) " +
+          'en disant <b>« LABO EXPRESS 57 OFFICIEL »</b>, avec <b>' + amt + '</b> en main, puis envoie-la.</p>' +
+          '<p class="small">Quand c\'est bien reçu, le bot te le confirme et tu reviens ici avec son bouton « Ouvrir la boutique ». Sans cette vidéo, ta commande ne sera pas validée. Elle reste privée.</p></div>';
         const b = document.createElement("button");
         b.style.cssText = "display:block;width:calc(100% - 32px);margin:14px 16px";
         b.textContent = "Ouvrir le bot";
@@ -4381,6 +4381,65 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
     }
     return baseSend.apply(this, arguments);
   };
+})();
+</script>
+<script>
+/* Panier mémorisé : si le client sort puis revient, ses articles sont toujours là */
+(function () {
+  const LS = "lx_cart_v1";
+  let restored = false, saveT = 0, lastSent = "[]";
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const compact = () => cart.map(c => ({ code: c.code, i: c.i }));
+  const productsReady = () => ((products[1] || []).length + (products[2] || []).length) > 0;
+
+  /* on reconstruit chaque ligne avec le produit et le prix actuels ; un produit retiré ou en rupture disparaît */
+  function rebuild(list) {
+    const all = [].concat(products[1] || [], products[2] || []), out = [];
+    (list || []).forEach(x => {
+      const p = all.find(y => y.id === x.code); if (!p) return;
+      if (p.status && p.status !== "disponible") return;
+      const o = (p.options || [])[x.i]; if (!o || o.out) return;
+      out.push({ id: p.id, code: p.id, i: x.i, name: p.name, q: o.q, price: o.p });
+    });
+    return out;
+  }
+  function saveNow() {
+    const arr = compact(), s = JSON.stringify(arr);
+    try { localStorage.setItem(LS, JSON.stringify({ at: Date.now(), items: arr })); } catch (e) {}
+    if (s === lastSent) return;
+    lastSent = s;
+    api("cart_save", { items: arr }).catch(() => { lastSent = ""; });
+  }
+
+  /* chaque changement du panier est enregistré (tout de suite s'il devient vide) */
+  const baseRC = renderCart;
+  renderCart = function () {
+    baseRC();
+    if (!restored) return;
+    clearTimeout(saveT);
+    if (!cart.length) saveNow(); else saveT = setTimeout(saveNow, 600);
+  };
+  document.addEventListener("visibilitychange", () => { if (document.hidden && restored) { clearTimeout(saveT); saveNow(); } });
+  addEventListener("pagehide", () => { if (restored) { clearTimeout(saveT); saveNow(); } });
+
+  /* au démarrage : on récupère le panier le plus récent (appareil ou serveur) */
+  (async function restore() {
+    for (let t = 0; t < 120 && !productsReady(); t++) await sleep(500);
+    if (!productsReady()) return;                       /* produits indisponibles : on ne touche à rien */
+    let local = null, server = null;
+    try { local = JSON.parse(localStorage.getItem(LS) || "null"); } catch (e) {}
+    try { server = await api("cart_get"); } catch (e) {}
+    const sAt = server && server.updated_at ? Date.parse(server.updated_at) : 0, lAt = local ? (local.at || 0) : 0;
+    let items = [];
+    if (server && sAt >= lAt) items = server.items || [];
+    else if (local) items = local.items || [];
+    else if (server) items = server.items || [];
+    const back = rebuild(items);
+    if (back.length) { const now = cart.splice(0); cart.push(...back, ...now); }
+    restored = true;
+    lastSent = JSON.stringify(compact());
+    renderCart();
+  })();
 })();
 </script>
 </body>
