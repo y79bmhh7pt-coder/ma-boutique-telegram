@@ -99,10 +99,24 @@ label{font-size:13px;opacity:.8}
 <div id="clientsView" style="display:none">
   <div class="card">
     <h3 style="margin-top:0">🎥 Vidéo explicative de la vérification</h3>
-    <div class="small">Montrée au client sur l'écran de vérification de sa 1re commande (comment filmer sa vidéo ronde). Mp4, mov ou webm, 50 Mo maximum.</div>
-    <input id="vvFile" type="file" accept="video/*" onchange="uploadVerifVideo()">
-    <div id="vvBar" class="small" style="margin-top:6px"></div>
+    <div class="small">Montrée au client sur l'écran de vérification de sa 1re commande (comment filmer sa vidéo ronde).</div>
+    <div id="vvState" style="font-weight:700;margin:10px 0">Chargement...</div>
     <div id="vvBox"></div>
+    <label>Choisir une nouvelle vidéo (mp4, mov ou webm · 50 Mo maximum)</label>
+    <input id="vvFile" type="file" accept="video/*" onchange="pickVerifVideo()">
+    <video id="vvPrev" controls playsinline style="display:none;width:100%;max-height:220px;margin-top:8px;border-radius:10px;background:#000"></video>
+    <button class="ok" id="vvSave" style="width:100%;margin-top:8px" onclick="saveVerifVideo()" disabled>💾 Enregistrer la vidéo</button>
+    <div id="vvBar" class="small" style="margin-top:8px"></div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">💬 Messages du bot pour la vérification</h3>
+    <div class="small">Écris comme tu veux. Tu peux utiliser <b>{commande}</b> (numéro de la commande) et <b>{montant}</b> (montant à tenir en main).</div>
+    <label>Explication envoyée au client juste après sa commande (comment filmer, ce qu'il doit dire)</label>
+    <textarea id="vtText" rows="10"></textarea>
+    <label>Message envoyé quand sa vidéo est bien reçue</label>
+    <textarea id="vtOk" rows="5"></textarea>
+    <button class="ok" style="width:100%;margin-top:8px" onclick="saveVerifTexts()">💾 Enregistrer les messages</button>
+    <div id="vtMsg" class="small" style="margin-top:8px"></div>
   </div>
   <input id="cSearch" placeholder="🔍 Chercher un @pseudo ou un ID" oninput="renderClients()">
   <div id="cCount" class="small"></div>
@@ -301,7 +315,7 @@ function show(t) {
   });
   if (t === "orders") loadOrders();
   else if (t === "products") loadProducts();
-  else if (t === "clients") { loadClients(); loadVerifVideo(); }
+  else if (t === "clients") { loadClients(); loadVerifVideo(); loadVerifTexts(); }
   else if (t === "wheel") { loadWheel(); loadSlotAdmin(); loadRouAdmin(); loadLadAdmin(); }
   else if (t === "reviews") loadReviews();
   else if (t === "bot") loadBot();
@@ -311,6 +325,64 @@ function show(t) {
   else if (t === "acces") loadAcces();
   else if (t === "music") loadMusic();
   else loadHistory();
+}
+
+/* ---------- VÉRIFICATION DE LA 1RE COMMANDE : VIDÉO ET MESSAGES ---------- */
+async function loadVerifVideo() {
+  const st = $("vvState"), box = $("vvBox");
+  try {
+    const d = await api("admin_verif_video");
+    box.innerHTML = "";
+    if (!d.url) { st.style.color = "#ffb347"; st.textContent = "⚠️ Aucune vidéo enregistrée pour l'instant"; return; }
+    st.style.color = "#7be07b"; st.textContent = "✅ Vidéo enregistrée : c'est celle que voient tes clients";
+    const v = document.createElement("video"); v.src = d.url; v.controls = true; v.playsInline = true; v.preload = "metadata";
+    v.style.cssText = "width:100%;max-height:240px;margin-top:4px;border-radius:10px;background:#000";
+    const del = document.createElement("button"); del.className = "del"; del.style.marginTop = "8px"; del.textContent = "🗑 Retirer cette vidéo";
+    del.onclick = async () => { if (!confirm("Retirer la vidéo explicative ?")) return; try { await api("admin_verif_video", { save: true, url: "" }); } catch (e) { alert(e.message); } loadVerifVideo(); };
+    box.append(v, del);
+  } catch (e) { st.style.color = "#ff6a6a"; st.textContent = "Erreur : " + e.message; }
+}
+function pickVerifVideo() {
+  const f = $("vvFile").files[0], bar = $("vvBar"), pv = $("vvPrev"), sv = $("vvSave");
+  if (!f) { pv.style.display = "none"; sv.disabled = true; bar.textContent = ""; return; }
+  if (f.size > 50 * 1024 * 1024) { bar.textContent = "Vidéo trop lourde (" + Math.round(f.size / 1048576) + " Mo, maximum 50 Mo)."; sv.disabled = true; return; }
+  pv.src = URL.createObjectURL(f); pv.style.display = "block";
+  sv.disabled = false;
+  bar.textContent = "Vidéo choisie : " + f.name + " (" + (f.size / 1048576).toFixed(1) + " Mo). Appuie sur « Enregistrer la vidéo » pour la mettre en ligne.";
+}
+async function saveVerifVideo() {
+  const f = $("vvFile").files[0], bar = $("vvBar"), sv = $("vvSave");
+  if (!f) { bar.textContent = "Choisis d'abord une vidéo."; return; }
+  sv.disabled = true;
+  try {
+    bar.textContent = "Préparation...";
+    const ext = (f.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5);
+    const r = await api("admin_video_upload_url", { ext, type: f.type || "video/mp4" });
+    await new Promise((resolve, reject) => {
+      const x = new XMLHttpRequest();
+      x.open("PUT", r.signedUrl);
+      x.upload.onprogress = e => { if (e.lengthComputable) bar.textContent = "Envoi de la vidéo : " + Math.round(e.loaded / e.total * 100) + " %"; };
+      x.onload = () => (x.status >= 200 && x.status < 300) ? resolve() : reject(new Error("Envoi refusé (" + x.status + ") " + String(x.responseText).slice(0, 120)));
+      x.onerror = () => reject(new Error("Connexion perdue pendant l'envoi"));
+      const fd = new FormData(); fd.append("cacheControl", "3600"); fd.append("", f); x.send(fd);
+    });
+    await api("admin_verif_video", { save: true, url: r.publicUrl });
+    $("vvFile").value = ""; $("vvPrev").style.display = "none";
+    bar.textContent = "✅ Vidéo enregistrée !";
+    loadVerifVideo();
+  } catch (e) { bar.textContent = "Erreur : " + e.message; sv.disabled = false; }
+}
+async function loadVerifTexts() {
+  try {
+    const d = await api("admin_verif_texts");
+    $("vtText").value = d.text; $("vtOk").value = d.ok_text;
+  } catch (e) { $("vtMsg").textContent = "Erreur : " + e.message; }
+}
+async function saveVerifTexts() {
+  try {
+    await api("admin_verif_texts", { save: true, text: $("vtText").value, ok_text: $("vtOk").value });
+    $("vtMsg").textContent = "✅ Messages enregistrés";
+  } catch (e) { $("vtMsg").textContent = "Erreur : " + e.message; }
 }
 
 /* ---------- VÉRIFICATION D'UN CODE DE GAIN ---------- */
