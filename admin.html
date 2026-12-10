@@ -263,6 +263,12 @@ label{font-size:13px;opacity:.8}
 
 <div id="botView" style="display:none">
   <div class="card">
+    <h3 style="margin-top:0">🔧 Réparer la connexion des bots</h3>
+    <div class="small">Si un bot ne répond plus (par exemple il ne confirme pas la vidéo du client), appuie ici : tous tes bots sont reconnectés à la boutique et tu vois l'état de chacun.</div>
+    <button class="ok" style="width:100%;margin-top:8px" onclick="fixWebhooks()">🔧 Réparer et vérifier</button>
+    <div id="fwRes" style="white-space:pre-line;margin-top:10px"></div>
+  </div>
+  <div class="card">
     <h3 style="margin-top:0">🤖 Mon bot Telegram</h3>
     <div id="bStatus" class="small">Chargement...</div>
     <label style="margin-top:12px">Lien de ta boutique (https://...)</label>
@@ -383,6 +389,18 @@ async function saveVerifTexts() {
     await api("admin_verif_texts", { save: true, text: $("vtText").value, ok_text: $("vtOk").value });
     $("vtMsg").textContent = "✅ Messages enregistrés";
   } catch (e) { $("vtMsg").textContent = "Erreur : " + e.message; }
+}
+
+/* ---------- RÉPARER LA CONNEXION DES BOTS ---------- */
+async function fixWebhooks() {
+  const box = $("fwRes");
+  box.style.color = ""; box.textContent = "Vérification en cours...";
+  try {
+    const d = await api("admin_fix_webhooks");
+    box.textContent = d.report.map(r => (r.ok ? "✅ " : "❌ ") + r.label + (r.username ? " (@" + r.username + ")" : "") + " : " + r.info +
+      (r.pending ? " · " + r.pending + " message(s) en attente" : "")).join("\n");
+    box.style.color = d.report.every(r => r.ok) ? "#7be07b" : "#ffb347";
+  } catch (e) { box.style.color = "#ff6a6a"; box.textContent = "Erreur : " + e.message; }
 }
 
 /* ---------- VÉRIFICATION D'UN CODE DE GAIN ---------- */
