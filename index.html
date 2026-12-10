@@ -1405,7 +1405,7 @@ setInterval(function () {
   function openBot() {
     if (tg && BOT && tg.openTelegramLink) tg.openTelegramLink("https://t.me/" + BOT);      /* le bot avec lequel la boutique est ouverte */
     else if (BOT) window.open("https://t.me/" + BOT, "_blank");
-    else if (tg && tg.close) tg.close();
+    else alert("Ouvre la discussion avec le bot depuis Telegram pour envoyer ta vidéo.");   /* on ne ferme jamais la boutique */
   }
 
   /* rappel dans le panier */
@@ -1484,20 +1484,44 @@ setInterval(function () {
         items: cart.map(c => ({ code: c.code, i: c.i })),
         mode: mode,
         address: address
-      }).then(() => {
+      }).then(r => {
+        const num = r && r.order_id;
         cart.length = 0;
         renderCart();
         box.innerHTML =
           '<div class="vf"><h2>✅ Commande enregistrée</h2>' +
           "<p>Dernière étape : le bot vient de t'envoyer les explications. Ouvre la discussion avec lui, filme ta vidéo ronde (bouton caméra 🎥) " +
           'en disant <b>« LABO EXPRESS 57 OFFICIEL »</b>, avec <b>' + amt + '</b> en main, puis envoie-la.</p>' +
-          '<p class="small">Quand c\'est bien reçu, le bot te le confirme et tu reviens ici avec son bouton « Ouvrir la boutique ». Sans cette vidéo, ta commande ne sera pas validée. Elle reste privée.</p></div>';
+          '<p class="small">Quand c\'est bien reçu, le bot te le confirme et le bouton « Préparer ma commande » apparaît (ici aussi). Sans cette vidéo, ta commande ne sera pas validée. Elle reste privée.</p></div>';
         const b = document.createElement("button");
         b.style.cssText = "display:block;width:calc(100% - 32px);margin:14px 16px";
         b.textContent = "Ouvrir le bot";
         b.onclick = openBot;
         box.appendChild(b);
         openBot();
+        /* dès que le bot a reçu la vidéo, on propose de préparer la commande (discussion privée avec le vendeur) */
+        if (num) {
+          let done = false, running = false;
+          const check = async () => {
+            if (done || running || !document.body.contains(box)) return;
+            running = true;
+            try {
+              const st = await api("order_state", { id: num });
+              if (st && st.video_received && st.url) {
+                done = true;
+                const vf = box.querySelector(".vf");
+                if (vf) vf.innerHTML = '<h2>✅ Vidéo bien reçue</h2><p>Tu peux continuer : appuie sur le bouton ci-dessous pour m\'envoyer ta commande dans la discussion privée (elle est déjà écrite).</p>' +
+                  '<p class="small">Pense aussi à transférer ta vidéo dans cette discussion (appui long sur ta vidéo → Transférer).</p>';
+                b.textContent = "📩 Préparer ma commande";
+                b.onclick = () => { if (tg && tg.openTelegramLink) tg.openTelegramLink(st.url); else window.open(st.url, "_blank"); };
+                try { tg.HapticFeedback.notificationOccurred("success"); } catch (_) {}
+              }
+            } catch (e) {}
+            running = false;
+          };
+          const iv = setInterval(() => { if (done || !document.body.contains(box)) clearInterval(iv); else check(); }, 3000);
+          document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+        }
       }).catch(e => { busy = false; alert(e.message); });
     };
     o.querySelector(".vpGo").onclick = go;
@@ -4444,4 +4468,6 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
 </script>
 </body>
 </html>
+ 
+
  
