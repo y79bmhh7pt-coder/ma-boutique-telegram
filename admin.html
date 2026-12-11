@@ -75,6 +75,8 @@ label{font-size:13px;opacity:.8}
     <input id="fOpts" placeholder="1=10 ; 3=28&gt;24 ; 5=45">
     <label>Fin de la promo (facultatif)</label>
     <input id="fPromoEnd" type="datetime-local">
+    <label>Date de retour (facultatif, pour « Bientôt disponible ») : le produit passe tout seul en stock à cette date et les clients à prévenir sont avertis</label>
+    <input id="fAvail" type="datetime-local">
     <label>Photo</label>
     <img id="preview" alt="">
     <input type="file" id="fFile" accept="image/*" onchange="onFile(event)">
@@ -523,7 +525,9 @@ async function loadProducts() {
       c.className = "card";
       const t = document.createElement("div");
       t.style.whiteSpace = "pre-line";
-      t.textContent = p.name + "\nCatégorie " + p.category + (p.unit === "unit" ? " · à l'unité" : " · au gramme") + " · " + optsToText(p.options);
+      t.textContent = p.name + "\nCatégorie " + p.category + (p.unit === "unit" ? " · à l'unité" : " · au gramme") + " · " + optsToText(p.options) +
+        (p.status === "bientot" && p.available_at ? "\n⏳ Retour prévu le " + new Date(p.available_at).toLocaleString("fr-FR") : "") +
+        (p.alerts ? "\n🔔 " + p.alerts + " client(s) à prévenir quand il revient" : "");
       c.appendChild(t);
       const s = document.createElement("select");
       Object.keys(STATUS).forEach(k => {
@@ -629,6 +633,7 @@ function openForm(p) {
   $("fStatus").value = p.status || "disponible";
   $("fOpts").value = optsToText(p.options);
   $("fPromoEnd").value = p.promo_until ? new Date(new Date(p.promo_until).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
+  $("fAvail").value = p.available_at ? new Date(new Date(p.available_at).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
   $("fVideo").value = p.video_url || "";
   $("fUnit").value = p.unit === "unit" ? "unit" : "g";
   $("fVidBar").textContent = ""; $("fVidFile").value = ""; showVid(p.video_url || "");
@@ -689,7 +694,8 @@ async function saveProduct() {
     video_url: $("fVideo").value.trim() || null,
     unit: $("fUnit").value,
     description: $("fDesc").value.trim() || null,
-    promo_until: $("fPromoEnd").value ? new Date($("fPromoEnd").value).toISOString() : null
+    promo_until: $("fPromoEnd").value ? new Date($("fPromoEnd").value).toISOString() : null,
+    available_at: $("fAvail").value ? new Date($("fAvail").value).toISOString() : null
   };
   try {
     await api("admin_save_product", { product });
