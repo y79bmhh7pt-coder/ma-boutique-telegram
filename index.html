@@ -632,7 +632,8 @@ function applyProducts(list) {
       status: p.status,
       description: p.description,
       image_url: p.image_url,
-      video_url: p.video_url
+      video_url: p.video_url,
+      available_at: p.available_at || null
     });
   });
   Object.keys(byCat).forEach(k => { products[k] = byCat[k]; });
@@ -969,191 +970,318 @@ setInterval(function () {
 }, 1000);
 </script>
 <style>
-.pcard .rate{font-size:12px;color:var(--yellow);margin-top:3px}
-#pReviews{margin-top:22px;border-top:1px solid #ffffff30;padding-top:14px}
-#pReviews h3{margin:0 0 8px;color:#ffd400}
-.rv{background:#171717;border:1px solid #ffffff20;border-radius:12px;padding:10px;margin:8px 0;font-size:14px}
-.rv .stars{color:#ffd400}
-.rv .txt{white-space:pre-line;margin-top:4px;overflow-wrap:anywhere}
-.rv .who{font-size:12px;opacity:.7;margin-top:4px}
-.rv .reply{margin-top:6px;padding:8px;border-left:3px solid #ffd400;background:#2a2400;border-radius:6px;font-size:13px;white-space:pre-line}
-#rvForm{background:#171717;border:1px solid #ffd40066;border-radius:12px;padding:12px;margin:12px 0}
-#rvStars span{font-size:34px;cursor:pointer;color:#555;padding:0 3px}
-#rvStars span.on{color:#ffd400}
-#rvForm textarea{width:100%;min-height:80px;padding:10px;border-radius:9px;border:1px solid #555;background:#101010;color:#fff;font-family:inherit;font-size:15px}
+.pcard .rate{display:inline-flex;align-items:center;gap:4px;margin-top:6px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:800;color:#ffe680;
+  background:linear-gradient(180deg,rgba(255,212,0,.22),rgba(255,212,0,.07));border:1px solid rgba(255,212,0,.5)}
+#pReviews{margin-top:22px;border-top:1px solid rgba(255,212,0,.25);padding-top:16px}
+#pReviews .rvT{margin:0 0 10px;font-family:var(--fontTitle,Anton,Impact,sans-serif);font-weight:400;letter-spacing:1.5px;text-transform:uppercase;font-size:20px;color:#ffe680}
+.rvHead{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;padding:14px;border-radius:18px;
+  background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02)),rgba(16,12,4,.6);border:1px solid rgba(255,212,0,.35);box-shadow:0 0 18px rgba(255,212,0,.12)}
+.rvAvg{text-align:center;min-width:92px}
+.rvAvg b{display:block;font-family:var(--fontTitle,Anton,Impact,sans-serif);font-weight:400;font-size:46px;line-height:1;color:#ffe680;text-shadow:0 0 14px rgba(255,212,0,.55)}
+.rvStarsB{position:relative;display:inline-block;margin-top:4px;font-size:17px;letter-spacing:2px;color:rgba(255,255,255,.22)}
+.rvStarsB i{position:absolute;left:0;top:0;overflow:hidden;white-space:nowrap;width:0;color:#ffd400;font-style:normal;text-shadow:0 0 8px rgba(255,212,0,.7);transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+.rvN{font-size:12px;opacity:.75;margin-top:3px}
+.rvBars .br{display:flex;align-items:center;gap:7px;font-size:11px;margin:4px 0}
+.rvBars .br span:first-child{width:22px;text-align:right;opacity:.85}
+.rvBars .tr{flex:1;height:7px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
+.rvBars .tr i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#ff9d00,#ffd400,#fff3a0);box-shadow:0 0 8px rgba(255,212,0,.6);transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.rvBars .br span:last-child{width:22px;opacity:.7}
+.rvSort{display:flex;gap:8px;margin:14px 0 4px;overflow-x:auto}
+.rvSort button{flex:0 0 auto;padding:7px 13px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(255,212,0,.08) !important;color:#ffe680 !important;border:1px solid rgba(255,212,0,.35) !important}
+.rvSort button.on{background:linear-gradient(180deg,#ffe561,#ffd400 55%,#ff9d00) !important;color:#1c1400 !important}
+.rv{margin:12px 0;padding:13px;border-radius:16px;font-size:14px;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.015)),rgba(16,12,4,.62);
+  border:1px solid rgba(255,212,0,.28);box-shadow:0 6px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);animation:rvIn .45s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes rvIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.rvTop{display:flex;align-items:center;gap:11px}
+.rvAv{flex:0 0 40px;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17px;color:#1c1400;box-shadow:0 0 12px rgba(255,212,0,.35),inset 0 -3px 6px rgba(0,0,0,.25)}
+.rvMeta{flex:1;min-width:0}
+.rvSt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#ffd400;letter-spacing:1px}
+.vb{position:relative;overflow:hidden;font-size:10.5px;letter-spacing:.3px;font-weight:800;color:#9bf0b6;padding:2px 8px;border-radius:999px;background:rgba(46,204,113,.14);border:1px solid rgba(46,204,113,.5)}
+.vb::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:vbShine 3.4s infinite}
+@keyframes vbShine{0%,60%{left:-60%}100%{left:140%}}
+.rvW{font-size:11.5px;opacity:.65;margin-top:2px}
+.rv .txt{white-space:pre-line;margin-top:9px;line-height:1.45;overflow-wrap:anywhere}
+.rv .reply{margin-top:10px;padding:10px 11px;border-radius:12px;font-size:13px;white-space:pre-line;background:linear-gradient(160deg,rgba(255,212,0,.16),rgba(255,212,0,.05));border:1px solid rgba(255,212,0,.4);border-left:4px solid #ffd400}
+.rv .reply b{display:block;color:#ffe680;font-size:12px;margin-bottom:3px}
+.rvAct{margin-top:10px}
+.rvUp{padding:6px 13px;border-radius:999px;font-size:12.5px;font-weight:800;background:rgba(255,255,255,.06) !important;color:#ddd !important;border:1px solid rgba(255,255,255,.2) !important;transition:transform .15s}
+.rvUp.on{background:rgba(255,212,0,.16) !important;color:#ffe680 !important;border-color:rgba(255,212,0,.6) !important}
+.rvUp.bump{animation:rvBump .4s}
+@keyframes rvBump{40%{transform:scale(1.2)}}
+#rvForm{margin:14px 0;padding:14px;border-radius:18px;text-align:center;background:linear-gradient(160deg,rgba(255,212,0,.12),rgba(255,255,255,.02)),rgba(16,12,4,.7);border:1px solid rgba(255,212,0,.5);box-shadow:0 0 20px rgba(255,212,0,.15)}
+#rvForm .ft{font-weight:800;color:#ffe680}
+#rvFace{font-size:52px;line-height:1.1;margin-top:6px;transition:transform .25s;filter:drop-shadow(0 0 10px rgba(255,212,0,.45))}
+#rvFace.pop{animation:rvPop .45s cubic-bezier(.2,1.5,.4,1)}
+@keyframes rvPop{from{transform:scale(.5) rotate(-12deg)}to{transform:scale(1) rotate(0)}}
+#rvPhr{min-height:20px;font-weight:700;color:#ffe680;margin-bottom:4px}
+#rvStars{margin:4px 0 8px}
+#rvStars span{display:inline-block;font-size:38px;cursor:pointer;color:rgba(255,255,255,.22);padding:0 3px;transition:transform .15s,color .15s}
+#rvStars span.on{color:#ffd400;text-shadow:0 0 14px rgba(255,212,0,.85);animation:rvStar .4s cubic-bezier(.2,1.6,.4,1) backwards}
+@keyframes rvStar{from{transform:scale(.4);opacity:.3}to{transform:scale(1);opacity:1}}
+#rvForm textarea{width:100%;min-height:80px;padding:11px;border-radius:12px;font-family:inherit;font-size:15px;resize:vertical}
+#rvForm .nt{font-size:12px;opacity:.75;margin:8px 0}
+#rvMsg{margin-top:8px;font-weight:700;color:#9bf0b6;min-height:18px}
+#rvBanner{margin:22px 0 6px}
+#rvBanner h2{margin:0 0 10px}
+.rvSlide{position:relative;padding:15px 16px 12px;border-radius:18px;cursor:pointer;min-height:132px;
+  background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.02)),rgba(16,12,4,.62);border:1px solid rgba(255,212,0,.4);box-shadow:0 0 20px rgba(255,212,0,.14);overflow:hidden}
+.rvSlide .q{position:absolute;top:-8px;right:10px;font-family:Georgia,serif;font-size:80px;line-height:1;color:rgba(255,212,0,.18)}
+.rvSlide .s{color:#ffd400;letter-spacing:2px;font-size:15px}
+.rvSlide .t{margin:7px 0;font-size:14.5px;line-height:1.4;font-style:italic;overflow-wrap:anywhere}
+.rvSlide .w{font-size:12px;opacity:.75}
+.rvSlide.in{animation:rvSl .6s cubic-bezier(.2,.8,.2,1)}
+@keyframes rvSl{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+.rvDots{display:flex;gap:6px;justify-content:center;margin-top:9px}
+.rvDots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.25);transition:all .3s}
+.rvDots i.on{width:20px;border-radius:4px;background:#ffd400;box-shadow:0 0 8px rgba(255,212,0,.7)}
+@media (prefers-reduced-motion:reduce){.rv,.rvSlide.in,#rvStars span.on,#rvFace.pop,.vb::after{animation:none}}
 </style>
 <script>
 (function () {
+  const $ = id => document.getElementById(id);
+  const REDUCE = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
   const REV = { published: [], mine: [], bought: [] };
+  const fr1 = n => Number(n).toFixed(1).replace(".", ",");
+  const ago = iso => {
+    const s = (Date.now() - new Date(iso)) / 1000;
+    if (s < 90) return "à l'instant";
+    if (s < 3600) return "il y a " + Math.round(s / 60) + " min";
+    if (s < 86400) return "il y a " + Math.round(s / 3600) + " h";
+    const d = Math.round(s / 86400);
+    return d < 30 ? "il y a " + d + " jour" + (d > 1 ? "s" : "") : new Date(iso).toLocaleDateString("fr-FR");
+  };
+  const PAL = [["#ffd400", "#ff9d00"], ["#7cc4ff", "#2f8fff"], ["#ff9a9a", "#e0202a"], ["#8ff08f", "#2ea84a"], ["#d5b3ff", "#8a4fe8"], ["#ffc88a", "#ff7a18"]];
+  const LET = "ABCDEFGHJKLMNPRSTVWY";
+  function avatar(id) {
+    const n = Number(id) || 0, c = PAL[n % PAL.length], d = document.createElement("div");
+    d.className = "rvAv"; d.style.background = "linear-gradient(135deg," + c[0] + "," + c[1] + ")"; d.textContent = LET[(n * 7) % LET.length];
+    return d;
+  }
+  const starsTxt = n => "★".repeat(n) + "☆".repeat(5 - n);
+  const allProducts = () => [].concat(products[1] || [], products[2] || []);
+  const findProd = code => allProducts().find(x => x.id === code);
 
   async function loadReviews() {
     try {
       const r = await api("reviews");
-      REV.published = r.published || [];
-      REV.mine = r.mine || [];
-      REV.bought = r.bought || [];
+      REV.published = r.published || []; REV.mine = r.mine || []; REV.bought = r.bought || [];
     } catch (e) {}
+    buildBanner();
   }
-
   function stats(code) {
     const l = REV.published.filter(r => r.product_code === code);
-    if (!l.length) return { count: 0, avg: "0" };
-    const avg = l.reduce((s, r) => s + r.rating, 0) / l.length;
-    return { count: l.length, avg: avg.toFixed(1).replace(".", ",") };
+    const dist = [0, 0, 0, 0, 0, 0];
+    l.forEach(r => { dist[r.rating]++; });
+    if (!l.length) return { count: 0, avg: 0, dist };
+    return { count: l.length, avg: l.reduce((s, r) => s + r.rating, 0) / l.length, dist };
   }
 
-  /* Note moyenne sur les cartes de la grille */
+  /* pastille de note sur les cartes de la grille */
   const baseRender = renderProducts;
   renderProducts = function (list) {
     baseRender(list);
-    const cards = document.getElementById("productList").children;
+    const cards = $("productList").children;
     list.forEach((p, i) => {
       const s = stats(p.id);
       if (!s.count || !cards[i]) return;
       const d = document.createElement("div");
       d.className = "rate";
-      d.textContent = "⭐ " + s.avg + " (" + s.count + ")";
+      d.textContent = "⭐ " + fr1(s.avg) + " (" + s.count + ")";
       const info = cards[i].querySelector(".info");
       if (info) info.appendChild(d);
     });
   };
 
-  /* Avis dans la fiche produit */
+  /* avis dans la fiche produit */
   const baseOpen = openProduct;
-  openProduct = function (p) {
-    baseOpen(p);
-    showReviews(p);
-  };
+  openProduct = function (p) { baseOpen(p); showReviews(p); };
 
+  let sortMode = "recent";
   function showReviews(p) {
-    const body = document.getElementById("pBody");
-    const old = document.getElementById("pReviews");
-    if (old) old.remove();
-    const box = document.createElement("div");
-    box.id = "pReviews";
-    const s = stats(p.id);
-    const h = document.createElement("h3");
-    h.textContent = s.count ? "⭐ " + s.avg + " · " + s.count + " avis" : "Avis clients";
-    box.appendChild(h);
+    const body = $("pBody");
+    const old = $("pReviews"); if (old) old.remove();
+    const box = document.createElement("div"); box.id = "pReviews";
+    const st = stats(p.id);
+    const h = document.createElement("h3"); h.className = "rvT"; h.textContent = "Avis clients"; box.appendChild(h);
 
-    if (REV.bought.includes(p.id)) {
-      const mine = REV.mine.find(m => m.product_code === p.id);
-      box.appendChild(reviewForm(p, mine));
+    if (st.count) {
+      const head = document.createElement("div"); head.className = "rvHead";
+      const pct = st.avg / 5 * 100;
+      head.innerHTML = '<div class="rvAvg"><b>' + fr1(st.avg) + '</b><div class="rvStarsB">★★★★★<i>★★★★★</i></div><div class="rvN">' + st.count + " avis</div></div>" +
+        '<div class="rvBars">' + [5, 4, 3, 2, 1].map(k => '<div class="br"><span>' + k + '★</span><div class="tr"><i data-w="' + Math.round(st.dist[k] / st.count * 100) + '"></i></div><span>' + st.dist[k] + "</span></div>").join("") + "</div>";
+      box.appendChild(head);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const si = head.querySelector(".rvStarsB i"); if (si) si.style.width = pct + "%";
+        head.querySelectorAll(".tr i").forEach(e => { e.style.width = e.dataset.w + "%"; });
+      }));
     }
+
+    if (REV.bought.includes(p.id)) box.appendChild(reviewForm(p, REV.mine.find(m => m.product_code === p.id)));
 
     const list = REV.published.filter(r => r.product_code === p.id);
+    const holder = document.createElement("div");
     if (!list.length) {
-      const e = document.createElement("div");
-      e.className = "small";
-      e.textContent = "Pas encore d'avis.";
+      const e = document.createElement("div"); e.className = "small"; e.style.margin = "12px 0";
+      e.textContent = "Pas encore d'avis : sois le premier à donner le tien après ta commande !";
       box.appendChild(e);
+    } else {
+      const sort = document.createElement("div"); sort.className = "rvSort";
+      [["recent", "Récents"], ["top", "Mieux notés"], ["useful", "Plus utiles"]].forEach(([k, t]) => {
+        const b = document.createElement("button"); b.textContent = t; if (k === sortMode) b.classList.add("on");
+        b.onclick = () => { sortMode = k; sort.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); paintList(); };
+        sort.appendChild(b);
+      });
+      box.appendChild(sort); box.appendChild(holder);
     }
-    list.slice(0, 20).forEach(r => {
-      const d = document.createElement("div");
-      d.className = "rv";
-      const st = document.createElement("div");
-      st.className = "stars";
-      st.textContent = "★".repeat(r.rating) + "☆".repeat(5 - r.rating);
-      const badge = document.createElement("span");
-      badge.style.cssText = "font-size:11px;color:#9f9;margin-left:8px";
-      badge.textContent = "✔ Achat vérifié";
-      st.appendChild(badge);
-      d.appendChild(st);
-      if (r.comment) {
-        const t = document.createElement("div");
-        t.className = "txt";
-        t.textContent = r.comment;
-        d.appendChild(t);
-      }
-      const w = document.createElement("div");
-      w.className = "who";
-      w.textContent = "Client anonyme · " + new Date(r.created_at).toLocaleDateString("fr-FR");
-      d.appendChild(w);
-      if (r.admin_reply) {
-        const rp = document.createElement("div");
-        rp.className = "reply";
-        rp.textContent = "💬 LABO EXPRESS 57 : " + r.admin_reply;
-        d.appendChild(rp);
-      }
-      box.appendChild(d);
-    });
+    function paintList() {
+      const l = list.slice();
+      if (sortMode === "top") l.sort((a, b) => b.rating - a.rating || new Date(b.created_at) - new Date(a.created_at));
+      else if (sortMode === "useful") l.sort((a, b) => (b.helpful || 0) - (a.helpful || 0) || new Date(b.created_at) - new Date(a.created_at));
+      else l.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+      holder.innerHTML = "";
+      l.slice(0, 20).forEach((r, i) => holder.appendChild(card(r, i)));
+    }
+    if (list.length) paintList();
     body.appendChild(box);
   }
 
+  function card(r, i) {
+    const d = document.createElement("div"); d.className = "rv"; d.style.animationDelay = Math.min(i, 6) * 0.06 + "s";
+    const top = document.createElement("div"); top.className = "rvTop";
+    top.appendChild(avatar(r.id));
+    const meta = document.createElement("div"); meta.className = "rvMeta";
+    meta.innerHTML = '<div class="rvSt">' + starsTxt(r.rating) + ' <span class="vb">✔ Achat vérifié</span></div><div class="rvW">Client vérifié · ' + ago(r.created_at) + "</div>";
+    top.appendChild(meta); d.appendChild(top);
+    if (r.comment) { const t = document.createElement("div"); t.className = "txt"; t.textContent = r.comment; d.appendChild(t); }
+    if (r.admin_reply) {
+      const rp = document.createElement("div"); rp.className = "reply";
+      const b = document.createElement("b"); b.textContent = "👑 LABO EXPRESS 57";
+      rp.appendChild(b); rp.appendChild(document.createTextNode(r.admin_reply)); d.appendChild(rp);
+    }
+    const act = document.createElement("div"); act.className = "rvAct";
+    const up = document.createElement("button"); up.className = "rvUp" + (r.voted ? " on" : "");
+    const paint = () => { up.textContent = "👍 Utile" + (r.helpful ? " · " + r.helpful : ""); up.classList.toggle("on", !!r.voted); };
+    paint();
+    up.onclick = async () => {
+      r.voted = !r.voted; r.helpful = Math.max(0, (r.helpful || 0) + (r.voted ? 1 : -1)); paint();
+      up.classList.remove("bump"); void up.offsetWidth; up.classList.add("bump");
+      try { const x = await api("review_vote", { id: r.id }); r.voted = x.voted; r.helpful = x.helpful; paint(); }
+      catch (e) { r.voted = !r.voted; r.helpful = Math.max(0, (r.helpful || 0) + (r.voted ? 1 : -1)); paint(); }
+    };
+    act.appendChild(up); d.appendChild(act);
+    return d;
+  }
+
+  /* pluie de pièces quand l'avis est envoyé */
+  function coins() {
+    if (REDUCE) return;
+    const cv = document.createElement("canvas");
+    cv.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:36000";
+    document.body.appendChild(cv);
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+    const x = cv.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const it = [], t0 = performance.now();
+    (function f(t) {
+      const el = t - t0; x.clearRect(0, 0, innerWidth, innerHeight);
+      if (el > 2800) { cv.remove(); return; }
+      if (el < 900) for (let k = 0; k < 2; k++) it.push({ x: Math.random() * innerWidth, y: -15, vy: 3 + Math.random() * 4, r: 8 + Math.random() * 7, p: Math.random() * 6 });
+      it.forEach(c => { c.y += c.vy; c.p += .2; x.save(); x.translate(c.x, c.y); x.scale(Math.max(.15, Math.abs(Math.cos(c.p))), 1);
+        x.fillStyle = "#D4AF37"; x.beginPath(); x.arc(0, 0, c.r, 0, 6.283); x.fill(); x.fillStyle = "#FFD76A"; x.beginPath(); x.arc(0, 0, c.r * .75, 0, 6.283); x.fill(); x.restore(); });
+      requestAnimationFrame(f);
+    })(t0);
+  }
+
+  const FACE = ["🙂", "😡", "😕", "🙂", "😍", "🤩"], PHR = ["Touche une étoile", "Très déçu", "Bof", "Correct", "Très bien !", "Excellent !"];
   function reviewForm(p, mine) {
-    const f = document.createElement("div");
-    f.id = "rvForm";
-    const title = document.createElement("div");
-    title.style.fontWeight = "bold";
+    const f = document.createElement("div"); f.id = "rvForm";
+    const title = document.createElement("div"); title.className = "ft";
     title.textContent = mine
-      ? "Ton avis" + (mine.status === "pending" ? " (en attente de validation)"
-        : mine.status === "rejected" ? " (refusé)" : " (publié)")
+      ? "Ton avis" + (mine.status === "pending" ? " (en attente de validation)" : mine.status === "rejected" ? " (refusé)" : " (publié)")
       : "Donne ton avis";
-    const stars = document.createElement("div");
-    stars.id = "rvStars";
+    const face = document.createElement("div"); face.id = "rvFace";
+    const phr = document.createElement("div"); phr.id = "rvPhr";
+    const stars = document.createElement("div"); stars.id = "rvStars";
     let rating = mine ? mine.rating : 0;
     const spans = [];
-    const paint = () => spans.forEach((s, i) => s.classList.toggle("on", i < rating));
+    const paint = () => {
+      spans.forEach((s, i) => { const on = i < rating; if (on && !s.classList.contains("on")) { s.style.animationDelay = i * 0.05 + "s"; } s.classList.toggle("on", on); });
+      face.textContent = FACE[rating]; phr.textContent = PHR[rating];
+      face.classList.remove("pop"); void face.offsetWidth; if (rating) face.classList.add("pop");
+    };
     for (let i = 1; i <= 5; i++) {
-      const s = document.createElement("span");
-      s.textContent = "★";
-      s.onclick = () => { rating = i; paint(); };
-      spans.push(s);
-      stars.appendChild(s);
+      const s = document.createElement("span"); s.textContent = "★";
+      s.onclick = () => { rating = i; spans.forEach(x => x.classList.remove("on")); void stars.offsetWidth; paint(); try { tg.HapticFeedback.selectionChanged(); } catch (_) {} };
+      spans.push(s); stars.appendChild(s);
     }
     paint();
-    const ta = document.createElement("textarea");
-    ta.maxLength = 500;
-    ta.placeholder = "Ton commentaire (facultatif)";
-    ta.value = mine ? (mine.comment || "") : "";
-    const note = document.createElement("div");
-    note.className = "small";
-    note.textContent = "Ton avis est anonyme. Évite les promesses médicales. +10 points quand il est publié.";
-    const btn = document.createElement("button");
-    btn.style.cssText = "width:100%;margin-top:8px";
-    btn.textContent = mine ? "Modifier mon avis" : "Envoyer mon avis";
+    const ta = document.createElement("textarea"); ta.maxLength = 500; ta.placeholder = "Ton commentaire (facultatif)"; ta.value = mine ? (mine.comment || "") : "";
+    const note = document.createElement("div"); note.className = "nt"; note.textContent = "Ton avis est anonyme. Évite les promesses médicales. +10 points quand il est publié.";
+    const btn = document.createElement("button"); btn.style.cssText = "width:100%"; btn.textContent = mine ? "Modifier mon avis" : "Envoyer mon avis";
+    const msg = document.createElement("div"); msg.id = "rvMsg";
     btn.onclick = async () => {
-      if (!rating) { alert("Choisis une note de 1 à 5 étoiles."); return; }
+      if (!rating) { msg.style.color = "#ffb347"; msg.textContent = "Choisis une note de 1 à 5 étoiles."; return; }
       btn.disabled = true;
       try {
         await api("submit_review", { code: p.id, rating, comment: ta.value.trim() });
         await loadReviews();
-        alert("Merci ! Ton avis sera visible après validation.");
-        showReviews(p);
-      } catch (e) {
-        alert(e.message);
-        btn.disabled = false;
-      }
+        coins(); try { tg.HapticFeedback.notificationOccurred("success"); } catch (_) {}
+        msg.style.color = "#9bf0b6"; msg.textContent = "🎉 Merci ! Ton avis sera visible après validation (+10 points à la publication).";
+        btn.textContent = "Modifier mon avis";
+      } catch (e) { msg.style.color = "#ff8a8a"; msg.textContent = e.message; }
+      btn.disabled = false;
     };
-    f.append(title, stars, ta, note, btn);
+    f.append(title, face, phr, stars, ta, note, btn, msg);
     return f;
   }
 
-  /* Profil : produits à noter */
+  /* bandeau « Ils en parlent » sur l'accueil */
+  let bannerTimer = 0;
+  function buildBanner() {
+    const old = $("rvBanner"); if (old) old.remove();
+    clearInterval(bannerTimer);
+    const best = REV.published.filter(r => r.rating >= 4 && r.comment && r.comment.length >= 8)
+      .sort((a, b) => b.rating - a.rating || (b.helpful || 0) - (a.helpful || 0) || new Date(b.created_at) - new Date(a.created_at)).slice(0, 8);
+    const home = $("home");
+    if (!best.length || !home) return;
+    const wrap = document.createElement("div"); wrap.id = "rvBanner";
+    wrap.innerHTML = "<h2>Ils en parlent</h2>";
+    const slide = document.createElement("div"); slide.className = "rvSlide";
+    const dots = document.createElement("div"); dots.className = "rvDots";
+    best.forEach(() => dots.appendChild(document.createElement("i")));
+    wrap.append(slide, dots); home.appendChild(wrap);
+    let k = -1;
+    const show = () => {
+      k = (k + 1) % best.length;
+      const r = best[k], pr = findProd(r.product_code);
+      slide.innerHTML = '<div class="q">“</div><div class="s">' + starsTxt(r.rating) + '</div><div class="t"></div><div class="w"></div>';
+      slide.querySelector(".t").textContent = "« " + (r.comment.length > 120 ? r.comment.slice(0, 118) + "…" : r.comment) + " »";
+      slide.querySelector(".w").textContent = "✔ Client vérifié" + (pr ? " · " + pr.name : "") + " · " + ago(r.created_at);
+      slide.classList.remove("in"); void slide.offsetWidth; slide.classList.add("in");
+      slide.onclick = () => { if (pr) openProduct(pr); };
+      dots.querySelectorAll("i").forEach((d, i) => d.classList.toggle("on", i === k));
+    };
+    show();
+    if (best.length > 1) bannerTimer = setInterval(() => { if (!document.hidden && !home.classList.contains("hidden")) show(); }, 4500);
+  }
+
+  /* profil : produits à noter */
   const baseProfile = openProfile;
   openProfile = function () {
     baseProfile();
-    const card = document.getElementById("profileCard");
-    const old = document.getElementById("pToRate");
-    if (old) old.remove();
+    const card = $("profileCard");
+    const old = $("pToRate"); if (old) old.remove();
     const todo = REV.bought.filter(code => !REV.mine.some(m => m.product_code === code));
     if (!todo.length) return;
-    const all = [].concat(products[1] || [], products[2] || []);
-    const box = document.createElement("div");
-    box.id = "pToRate";
-    box.style.cssText = "margin:12px 0;text-align:left";
-    const t = document.createElement("div");
-    t.style.cssText = "font-weight:bold;color:#ffd400;margin-bottom:6px";
-    t.textContent = "✍️ Tes produits à noter (+10 points)";
+    const all = allProducts();
+    const box = document.createElement("div"); box.id = "pToRate"; box.style.cssText = "margin:12px 0;text-align:left";
+    const t = document.createElement("div"); t.style.cssText = "font-weight:bold;color:#ffd400;margin-bottom:6px"; t.textContent = "✍️ Tes produits à noter (+10 points)";
     box.appendChild(t);
     let n = 0;
     todo.forEach(code => {
-      const prod = all.find(x => x.id === code);
-      if (!prod) return;
+      const prod = all.find(x => x.id === code); if (!prod) return;
       n++;
-      const b = document.createElement("button");
-      b.style.cssText = "width:100%;margin:4px 0;background:#333;color:#fff";
-      b.textContent = "⭐ " + prod.name;
+      const b = document.createElement("button"); b.style.cssText = "width:100%;margin:4px 0;background:#333;color:#fff"; b.textContent = "⭐ " + prod.name;
       b.onclick = () => { closeProfile(); openProduct(prod); };
       box.appendChild(b);
     });
@@ -4466,8 +4594,162 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
   })();
 })();
 </script>
+<style id="statusCss">
+/* ---- statuts : en stock (vert), rupture (rouge), bientôt (bleu) ---- */
+.stb{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.3px;white-space:nowrap;animation:stbIn .5s cubic-bezier(.2,1.5,.4,1) backwards}
+@keyframes stbIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+.stb.ok{color:#9bf0b6;background:rgba(46,204,113,.14);border:1px solid rgba(46,204,113,.55)}
+.stb.ok i,.stBan.ok i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2ecc71;box-shadow:0 0 8px #2ecc71;animation:stPulse 1.6s ease-in-out infinite}
+@keyframes stPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.55);opacity:.45}}
+.stb.out{color:#ff9a9a;background:rgba(225,29,46,.15);border:1px solid rgba(225,29,46,.6)}
+.stb.soon{color:#a8d6ff;background:rgba(47,143,255,.17);border:1px solid rgba(57,169,255,.65)}
+.stb.back{color:#fff;background:linear-gradient(90deg,#14a85a,#2ecc71);border:1px solid #9bf0b6;animation:stbIn .5s backwards,stFlash 1.1s ease-in-out infinite alternate}
+@keyframes stFlash{to{box-shadow:0 0 16px rgba(46,204,113,.95)}}
+.hg{flex:0 0 auto;transform-origin:50% 50%;animation:stSpin 2.6s ease-in-out infinite}
+@keyframes stSpin{0%,35%{transform:rotate(0)}60%,100%{transform:rotate(180deg)}}
+.pcard.st-out img{filter:grayscale(1) brightness(.5);transition:filter .4s}
+.pcard.st-soon img{filter:saturate(.75) brightness(.82)}
+.pcard.st-out .pname,.pcard.st-out .pprice{opacity:.7}
+.stRib{position:absolute;top:20px;left:-38px;width:150px;transform:rotate(-35deg);text-align:center;font-weight:900;font-size:12px;letter-spacing:2.5px;color:#fff;padding:5px 0;z-index:3;overflow:hidden;
+  background:linear-gradient(180deg,#ff4a5a,#c4102a);box-shadow:0 4px 10px rgba(0,0,0,.6);pointer-events:none}
+.stRib.soon{background:linear-gradient(180deg,#4aa8ff,#1c5fd1)}
+.stRib::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.6),transparent);transform:skewX(-20deg);animation:stRibShine 3.6s infinite}
+@keyframes stRibShine{0%,65%{left:-60%}100%{left:140%}}
+/* fiche produit */
+.stBan{display:flex;align-items:center;gap:10px;margin:2px 0 12px;padding:11px 13px;border-radius:14px;font-size:14px;line-height:1.35;animation:stbIn .45s backwards}
+.stBan span{font-size:12.5px;opacity:.85}
+.stBan.ok{color:#9bf0b6;background:rgba(46,204,113,.12);border:1px solid rgba(46,204,113,.5)}
+.stBan.out{color:#ffb0b0;background:rgba(225,29,46,.13);border:1px solid rgba(225,29,46,.55)}
+.stBan.soon{color:#b9dcff;background:rgba(47,143,255,.15);border:1px solid rgba(57,169,255,.6)}
+.stBan.back{color:#fff;background:linear-gradient(90deg,rgba(20,168,90,.55),rgba(46,204,113,.35));border:1px solid #9bf0b6}
+.stBan .cd{font-family:var(--fontTitle,Anton,Impact,sans-serif);font-size:19px;letter-spacing:1px;color:#d9ecff}
+.popt.outq{opacity:.5;cursor:not-allowed}
+.popt.outq span{text-decoration:line-through}
+.popt.outq em{font-style:normal;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;color:#ff9a9a;background:rgba(225,29,46,.18);border:1px solid rgba(225,29,46,.5);margin-left:auto;margin-right:10px}
+#pNotify{display:block;width:100%;margin-top:8px;padding:14px;border:0;border-radius:14px;font-size:16px;font-weight:800;color:#fff;
+  background:linear-gradient(180deg,#5db4ff,#2f8fff 50%,#1c5fd1);box-shadow:0 6px 18px rgba(47,143,255,.4),inset 0 0 0 1px rgba(255,255,255,.3)}
+#pNotify.on{background:rgba(47,143,255,.14);color:#b9dcff;box-shadow:inset 0 0 0 1.5px #39a9ff}
+#pNotify:disabled{opacity:.6}
+@media (prefers-reduced-motion:reduce){.stb,.stb.ok i,.stBan.ok i,.hg,.stRib::after,.stBan{animation:none !important}}
+</style>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const SEEN_K = "lx_seen_v1", BACK_K = "lx_back_v1";
+  let seen = {}, back = {};
+  try { seen = JSON.parse(localStorage.getItem(SEEN_K) || "{}"); back = JSON.parse(localStorage.getItem(BACK_K) || "{}"); } catch (e) {}
+  const ALERTS = new Set();
+  api("alert_mine").then(r => (r.codes || []).forEach(c => ALERTS.add(c))).catch(() => {});
+
+  const stateOf = p => {
+    const opts = p.options || [], allOut = opts.length > 0 && opts.every(o => o.out);
+    if (p.status === "bientot") return "soon";
+    if (p.status === "rupture" || allOut) return "out";
+    return "in";
+  };
+  /* « Retour en stock ! » : un produit vu en rupture ou « bientôt » et maintenant disponible est mis en avant 48 h */
+  function noteBack(list) {
+    const now = Date.now(); let ch = false;
+    list.forEach(p => {
+      const s = stateOf(p);
+      if (s === "in" && (seen[p.id] === "out" || seen[p.id] === "soon")) { back[p.id] = now + 48 * 3600e3; ch = true; }
+      if (seen[p.id] !== s) { seen[p.id] = s; ch = true; }
+    });
+    if (ch) try { localStorage.setItem(SEEN_K, JSON.stringify(seen)); localStorage.setItem(BACK_K, JSON.stringify(back)); } catch (e) {}
+  }
+  const isBack = p => (back[p.id] || 0) > Date.now() && stateOf(p) === "in";
+
+  const fmt = ms => {
+    if (ms <= 0) return "Bientôt là !";
+    const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+    return d > 0 ? d + " j " + h + " h" : h > 0 ? h + " h " + String(m).padStart(2, "0") + " min" : m + " min " + String(sec).padStart(2, "0") + " s";
+  };
+  setInterval(() => {
+    document.querySelectorAll("[data-until]").forEach(e => { const t = Date.parse(e.dataset.until); if (t) e.textContent = fmt(t - Date.now()); });
+  }, 1000);
+  const HG = '<svg class="hg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12M6 22h12M7 2c0 6 5 6 5 10s-5 4-5 10M17 2c0 6-5 6-5 10s5 4 5 10"/></svg>';
+
+  function badge(p) {
+    const s = stateOf(p), el = document.createElement("span");
+    if (isBack(p)) { el.className = "stb back"; el.textContent = "✨ Retour en stock !"; return el; }
+    if (s === "in") { el.className = "stb ok"; el.innerHTML = "<i></i>En stock"; }
+    else if (s === "out") { el.className = "stb out"; el.textContent = "Rupture"; }
+    else {
+      el.className = "stb soon"; el.innerHTML = HG + "<span>Bientôt</span>";
+      if (p.available_at) { const sp = el.querySelector("span"); sp.dataset.until = p.available_at; sp.textContent = fmt(Date.parse(p.available_at) - Date.now()); }
+    }
+    return el;
+  }
+
+  /* cartes de la grille */
+  const baseRP = renderProducts;
+  renderProducts = function (list) {
+    baseRP(list);
+    noteBack(list);
+    const cards = $("productList").children;
+    list.forEach((p, i) => {
+      const c = cards[i]; if (!c) return;
+      const s = stateOf(p);
+      c.querySelectorAll(".tag").forEach(t => t.remove());
+      c.classList.add("st-" + s);
+      const info = c.querySelector(".info");
+      if (info) { const b = badge(p); b.style.animationDelay = Math.min(i, 8) * 0.08 + 0.2 + "s"; info.appendChild(b); }
+      if (s !== "in") {
+        const r = document.createElement("div"); r.className = "stRib " + s; r.textContent = s === "out" ? "RUPTURE" : "BIENTÔT"; c.appendChild(r);
+      }
+    });
+  };
+
+  /* fiche produit */
+  function paintAlert(p) {
+    const b = $("pNotify"); if (!b) return;
+    const on = ALERTS.has(p.id);
+    b.classList.toggle("on", on);
+    b.textContent = on ? "✅ Tu seras prévenu(e) · toucher pour annuler" : "🔔 Me prévenir quand il revient";
+  }
+  async function toggleAlert(p) {
+    const b = $("pNotify"); b.disabled = true;
+    try {
+      const r = await api("alert_toggle", { code: p.id });
+      if (r.subscribed) ALERTS.add(p.id); else ALERTS.delete(p.id);
+      try { tg.HapticFeedback.notificationOccurred("success"); } catch (_) {}
+    } catch (e) { alert(e.message); }
+    b.disabled = false; paintAlert(p);
+  }
+  const baseOP = openProduct;
+  openProduct = function (p) {
+    baseOP(p);
+    const s = stateOf(p), body = $("pBody"), add = $("pAdd");
+    const oldB = $("stBan"); if (oldB) oldB.remove();
+    const ban = document.createElement("div"); ban.id = "stBan";
+    if (isBack(p)) { ban.className = "stBan back"; ban.innerHTML = "✨ <div><b>Retour en stock !</b><br><span>Il est de nouveau disponible, profites-en.</span></div>"; }
+    else if (s === "out") { ban.className = "stBan out"; ban.innerHTML = "🚫 <div><b>Rupture de stock</b><br><span>Touche « Me prévenir » : on t'écrit dès qu'il revient.</span></div>"; }
+    else if (s === "soon") {
+      ban.className = "stBan soon";
+      ban.innerHTML = HG + "<div><b>Bientôt disponible</b>" + (p.available_at ? '<br><span class="cd" data-until="' + p.available_at + '">' + fmt(Date.parse(p.available_at) - Date.now()) + "</span>" : "<br><span>Touche « Me prévenir » : on t'écrit dès qu'il arrive.</span>") + "</div>";
+    } else { ban.className = "stBan ok"; ban.innerHTML = "<i></i><b>En stock</b>"; }
+    const desc = $("pDesc"); if (desc) body.insertBefore(ban, desc); else body.prepend(ban);
+    /* quantités épuisées : barrées avec une pastille « Épuisé » */
+    document.querySelectorAll("#pOpts .popt").forEach((d, idx) => {
+      const o = (p.options || [])[idx];
+      if (!o || !o.out) return;
+      d.classList.add("outq");
+      const sp = d.querySelector("span"); if (sp) sp.textContent = sp.textContent.replace(/ — rupture$/, "");
+      const em = document.createElement("em"); em.textContent = "Épuisé"; d.insertBefore(em, d.querySelector("b"));
+    });
+    /* bouton : « Ajouter » si dispo, sinon « Me prévenir » */
+    const po = $("pOpts"); if (po) po.style.opacity = s === "in" ? "" : ".55";
+    let nb = $("pNotify"); if (nb) nb.remove();
+    const q = $("pQty");
+    if (s === "in") { add.style.display = ""; if (q) q.style.display = ""; }
+    else {
+      add.style.display = "none"; if (q) q.style.display = "none";
+      nb = document.createElement("button"); nb.id = "pNotify"; nb.onclick = () => toggleAlert(p);
+      add.after(nb); paintAlert(p);
+    }
+  };
+})();
+</script>
 </body>
 </html>
- 
-
  
