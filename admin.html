@@ -69,6 +69,13 @@ label{font-size:13px;opacity:.8}
       <option value="rupture">Rupture</option>
       <option value="bientot">Bientôt disponible</option>
     </select>
+    <label>Badge qui scintille sur la carte (facultatif)</label>
+    <select id="fBadge">
+      <option value="">Aucun</option>
+      <option value="nouveau">✨ Nouveau</option>
+      <option value="top">🔥 Top vente</option>
+      <option value="dernieres">⚡ Dernières unités</option>
+    </select>
     <label>Vendu par</label>
     <select id="fUnit"><option value="g">Au gramme (g)</option><option value="unit">À l'unité</option></select>
     <label>Quantités et prix (quantité=prix, séparés par ;). Promo : ajoute &gt;prix promo, ex 3=28&gt;24</label>
@@ -172,6 +179,30 @@ label{font-size:13px;opacity:.8}
 </div>
 
 <div id="promosView" style="display:none">
+  <div class="card">
+    <h3 style="margin-top:0">🎄 Thème de la boutique</h3>
+    <div class="small">Ambiance saisonnière avec animation (neige, citrouilles, promos). « Automatique » l'active tout seul aux bonnes dates : Noël du 1er au 26 déc., Halloween du 20 au 31 oct., Black Friday autour du dernier vendredi de novembre.</div>
+    <select id="thSel">
+      <option value="none">Aucun thème</option>
+      <option value="auto">Automatique selon la date</option>
+      <option value="noel">🎄 Noël (neige)</option>
+      <option value="halloween">🎃 Halloween</option>
+      <option value="blackfriday">🖤 Black Friday</option>
+    </select>
+    <button class="ok" style="width:100%;margin-top:6px" onclick="saveTheme()">💾 Enregistrer le thème</button>
+    <div id="thMsg" class="small" style="margin-top:8px"></div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">🤝 Parrainage</h3>
+    <div class="small">Quand un nouveau client passe sa 1re commande avec le code d'un client, ce dernier gagne un bon dès que tu valides la commande. Le bon apparaît dans son panier et se vérifie avec son code comme les gains de la roue.</div>
+    <label>Parrainage</label>
+    <select id="rfEn"><option value="1">Activé</option><option value="0">Désactivé</option></select>
+    <label>Valeur du bon pour le parrain (€)</label>
+    <input id="rfEur" type="number" min="1" max="500" value="10">
+    <button class="ok" style="width:100%;margin-top:6px" onclick="saveReferral()">💾 Enregistrer</button>
+    <div id="rfMsg" class="small" style="margin-top:8px"></div>
+    <div id="rfList" class="small" style="margin-top:10px;white-space:pre-line"></div>
+  </div>
   <button class="ok" style="width:100%" onclick="openPromo()">➕ Nouveau code promo</button>
   <div id="pcForm" class="card" style="display:none">
     <h3 style="margin-top:0">Code promo</h3>
@@ -327,7 +358,7 @@ function show(t) {
   else if (t === "wheel") { loadWheel(); loadSlotAdmin(); loadRouAdmin(); loadLadAdmin(); }
   else if (t === "reviews") loadReviews();
   else if (t === "bot") loadBot();
-  else if (t === "promos") loadPromos();
+  else if (t === "promos") { loadPromos(); loadTheme(); loadReferral(); }
   else if (t === "msgs") loadMsgs();
   else if (t === "contacts") loadContacts();
   else if (t === "acces") loadAcces();
@@ -403,6 +434,29 @@ async function fixWebhooks() {
       (r.pending ? " · " + r.pending + " message(s) en attente" : "")).join("\n");
     box.style.color = d.report.every(r => r.ok) ? "#7be07b" : "#ffb347";
   } catch (e) { box.style.color = "#ff6a6a"; box.textContent = "Erreur : " + e.message; }
+}
+
+/* ---------- THÈME ET PARRAINAGE ---------- */
+async function loadTheme() {
+  try { const d = await api("admin_theme"); $("thSel").value = d.theme || "none"; } catch (e) { $("thMsg").textContent = "Erreur : " + e.message; }
+}
+async function saveTheme() {
+  try { await api("admin_theme", { save: true, theme: $("thSel").value }); $("thMsg").textContent = "✅ Thème enregistré (visible à la prochaine ouverture de la boutique)"; }
+  catch (e) { $("thMsg").textContent = "Erreur : " + e.message; }
+}
+async function loadReferral() {
+  try {
+    const d = await api("admin_referral");
+    $("rfEn").value = d.enabled ? "1" : "0"; $("rfEur").value = d.eur;
+    const st = { pending: "⏳ en attente de validation", rewarded: "✅ bon donné", cancelled: "❌ annulé" };
+    $("rfList").textContent = d.list.length
+      ? "Derniers parrainages :\n" + d.list.map(r => "• " + (r.referrer ? "@" + r.referrer : "ID " + r.referrer_id) + " → " + (r.referred ? "@" + r.referred : "ID " + r.referred_id) + " · commande #" + r.order_id + " · " + (st[r.status] || r.status)).join("\n")
+      : "Aucun parrainage pour l'instant.";
+  } catch (e) { $("rfMsg").textContent = "Erreur : " + e.message; }
+}
+async function saveReferral() {
+  try { await api("admin_referral", { save: true, enabled: $("rfEn").value === "1", eur: $("rfEur").value }); $("rfMsg").textContent = "✅ Enregistré"; loadReferral(); }
+  catch (e) { $("rfMsg").textContent = "Erreur : " + e.message; }
 }
 
 /* ---------- VÉRIFICATION D'UN CODE DE GAIN ---------- */
@@ -631,6 +685,7 @@ function openForm(p) {
   $("fName").value = p.name || "";
   $("fCat").value = String(p.category || 1);
   $("fStatus").value = p.status || "disponible";
+  $("fBadge").value = p.badge || "";
   $("fOpts").value = optsToText(p.options);
   $("fPromoEnd").value = p.promo_until ? new Date(new Date(p.promo_until).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
   $("fAvail").value = p.available_at ? new Date(new Date(p.available_at).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
@@ -689,6 +744,7 @@ async function saveProduct() {
     name,
     category: Number($("fCat").value),
     status: $("fStatus").value,
+    badge: $("fBadge").value || null,
     options,
     image_url: $("fImg").value || null,
     video_url: $("fVideo").value.trim() || null,
