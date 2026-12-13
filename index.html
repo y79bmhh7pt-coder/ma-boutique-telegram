@@ -633,7 +633,8 @@ function applyProducts(list) {
       description: p.description,
       image_url: p.image_url,
       video_url: p.video_url,
-      available_at: p.available_at || null
+      available_at: p.available_at || null,
+      badge: p.badge || null
     });
   });
   Object.keys(byCat).forEach(k => { products[k] = byCat[k]; });
@@ -959,15 +960,30 @@ body{padding-top:44px}
 </style>
 <div id="ptsBar">⭐ Chargement...</div>
 <script>
-setInterval(function () {
-  try {
-    var bar = document.getElementById("ptsBar");
-    var manque = wheelCost - points;
-    bar.textContent = manque <= 0
-      ? "⭐ " + points + " pts · tu peux tourner la roue 🎡"
-      : "⭐ " + points + " pts · encore " + manque + " pour un tour de roue";
-  } catch (e) {}
-}, 1000);
+(function () {
+  var shown = null, tw = 0;
+  function paint(v) {
+    var bar = document.getElementById("ptsBar"), manque = wheelCost - points;
+    bar.innerHTML = manque <= 0
+      ? "⭐ <span class='pn'>" + v + "</span> pts · tu peux tourner la roue 🎡"
+      : "⭐ <span class='pn'>" + v + "</span> pts · encore " + manque + " pour un tour de roue";
+  }
+  setInterval(function () {
+    try {
+      var bar = document.getElementById("ptsBar");
+      if (shown === null) shown = 0;
+      if (shown !== points && !tw) {
+        var from = shown, to = points, t0 = performance.now();
+        bar.classList.add("pulse");
+        (function step(ts) {
+          var p = Math.min(1, (ts - t0) / 900), e = 1 - Math.pow(1 - p, 3);
+          shown = Math.round(from + (to - from) * e); paint(shown);
+          if (p < 1) tw = requestAnimationFrame(step); else { tw = 0; shown = to; paint(to); setTimeout(function () { bar.classList.remove("pulse"); }, 500); }
+        })(t0);
+      } else if (!tw) paint(shown);
+    } catch (e) {}
+  }, 500);
+})();
 </script>
 <style>
 .pcard .rate{display:inline-flex;align-items:center;gap:4px;margin-top:6px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:800;color:#ffe680;
@@ -1617,7 +1633,7 @@ setInterval(function () {
         cart.length = 0;
         renderCart();
         box.innerHTML =
-          '<div class="vf"><h2>✅ Commande enregistrée</h2>' +
+          '<div class="vf">' + (window.lxCheck ? window.lxCheck() : "") + '<h2>Commande enregistrée</h2>' +
           "<p>Dernière étape : le bot vient de t'envoyer les explications. Ouvre la discussion avec lui, filme ta vidéo ronde (bouton caméra 🎥) " +
           'en disant <b>« LABO EXPRESS 57 OFFICIEL »</b>, avec <b>' + amt + '</b> en main, puis envoie-la.</p>' +
           '<p class="small">Quand c\'est bien reçu, le bot te le confirme et le bouton « Préparer ma commande » apparaît (ici aussi). Sans cette vidéo, ta commande ne sera pas validée. Elle reste privée.</p></div>';
@@ -1626,6 +1642,7 @@ setInterval(function () {
         b.textContent = "Ouvrir le bot";
         b.onclick = openBot;
         box.appendChild(b);
+        if (window.confettiGold) window.confettiGold(2800);
         openBot();
         /* dès que le bot a reçu la vidéo, on propose de préparer la commande (discussion privée avec le vendeur) */
         if (num) {
@@ -1713,7 +1730,7 @@ setInterval(function () {
         mode: mode.value,
         address: address
       });
-      num = r.order_id;
+      num = r.order_id; window.__lastTotal = r.total;
     } catch (e) {
       sending = false;
       alert(e.message);
@@ -1741,7 +1758,8 @@ setInterval(function () {
     cart.length = 0;
     renderCart();
     sending = false;
-    window.location.href = "https://t.me/" + username + "?text=" + encodeURIComponent(message);
+    const url = "https://t.me/" + username + "?text=" + encodeURIComponent(message);
+    if (window.orderDone) window.orderDone(num, url, window.__lastTotal); else window.location.href = url;
   };
 })();
 </script>
@@ -4748,6 +4766,381 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
       add.after(nb); paintAlert(p);
     }
   };
+})();
+</script>
+<style id="fx2Css">
+/* ---- barre du bas : indicateur doré qui glisse ---- */
+#navInd{position:absolute;left:0;bottom:4px;height:3px;width:30px;border-radius:2px;pointer-events:none;
+  background:linear-gradient(90deg,#fff6bf,#ffd400,#ff9d00);box-shadow:0 0 10px #ffd400;transition:transform .38s cubic-bezier(.3,1.35,.5,1),width .3s}
+/* ---- fond en profondeur ---- */
+#bgPar{position:fixed;left:0;right:0;top:-60px;bottom:-60px;z-index:-2;pointer-events:none;will-change:transform;
+  background:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.2)),url("nouveau-fond.JPG") center/cover no-repeat}
+/* ---- badges qui scintillent ---- */
+.bdg{position:absolute;top:8px;right:8px;z-index:3;padding:3px 10px 3px 15px;border-radius:999px;font-size:10px;font-weight:900;letter-spacing:.6px;white-space:nowrap;overflow:hidden;
+  box-shadow:0 0 12px var(--bc,rgba(255,212,0,.7));animation:bdgPulse 2.2s ease-in-out infinite}
+.bdg.inline{position:relative;top:auto;right:auto;display:inline-block;margin-left:8px;vertical-align:middle}
+.bdg.nouveau{--bc:rgba(255,230,120,.85);color:#1c1400;background:linear-gradient(180deg,#fff6bf,#ffd400)}
+.bdg.top{--bc:rgba(255,140,0,.9);color:#2a1200;background:linear-gradient(180deg,#ffd27a,#ff8a00)}
+.bdg.dernieres{--bc:rgba(255,60,120,.9);color:#fff;background:linear-gradient(180deg,#ff7a9a,#e0203f)}
+.bdg::before{content:"✦";position:absolute;left:4px;top:50%;margin-top:-6px;font-size:9px;animation:bdgTw 1.4s ease-in-out infinite}
+.bdg::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-20deg);animation:bdgSh 3s infinite}
+@keyframes bdgPulse{50%{box-shadow:0 0 20px var(--bc)}}
+@keyframes bdgTw{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.3)}}
+@keyframes bdgSh{0%,55%{left:-60%}100%{left:140%}}
+/* ---- favoris ---- */
+.pcard .info{position:relative}
+.pcard .pname{padding-right:36px}
+.favB{position:absolute;top:6px;right:6px;z-index:4;width:34px;height:34px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.5) !important;border:1px solid rgba(255,255,255,.22) !important;-webkit-tap-highlight-color:transparent;transition:transform .15s}
+.favB:active{transform:scale(.88)}
+.favB svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round;transition:fill .2s,stroke .2s}
+.favB.on svg{fill:#ff3b5c;stroke:#ff3b5c;filter:drop-shadow(0 0 6px rgba(255,59,92,.9))}
+.favB.pop svg{animation:favPop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes favPop{0%{transform:scale(.5)}60%{transform:scale(1.35)}100%{transform:scale(1)}}
+.favB.big{top:12px;right:12px;width:42px;height:42px}
+.favB.big svg{width:23px;height:23px}
+#pBody{position:relative}
+#pBody h2{padding-right:48px}
+.fh{position:fixed;z-index:40000;pointer-events:none;font-size:14px;animation:fhFly .8s ease-out forwards}
+@keyframes fhFly{to{transform:translate(var(--dx),var(--dy)) scale(.4);opacity:0}}
+#favEntry{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:14px 0 4px;padding:13px;border-radius:16px;font-size:15px;font-weight:800;color:#fff !important;
+  background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02)),rgba(16,12,4,.6) !important;border:1px solid rgba(255,59,92,.5) !important;box-shadow:0 0 16px rgba(255,59,92,.15)}
+#favEntry b{min-width:24px;padding:1px 8px;border-radius:999px;background:#ff3b5c;color:#fff;font-size:12px}
+/* ---- barre des points ---- */
+#ptsBar .pn{display:inline-block;min-width:1ch}
+#ptsBar.pulse{box-shadow:0 0 24px rgba(255,212,0,.7)}
+#ptsBar.pulse .pn{color:#fff;text-shadow:0 0 12px #ffd400;transform:scale(1.25)}
+/* ---- écran de félicitations ---- */
+#odone{position:fixed;inset:0;z-index:48000;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto;background:radial-gradient(circle at 50% 30%,#3d3006 0%,#120e03 55%,#050403 100%);animation:odIn .4s ease-out}
+@keyframes odIn{from{opacity:0}to{opacity:1}}
+#odone .odc{width:100%;max-width:360px;text-align:center}
+.lxck{width:150px;height:150px;margin:0 auto;filter:drop-shadow(0 0 18px rgba(255,212,0,.7))}
+.lxck .c{fill:none;stroke:#ffd400;stroke-width:5;stroke-dasharray:330;stroke-dashoffset:330;transform:rotate(-90deg);transform-origin:50% 50%;animation:lxDraw .8s ease-out .1s forwards}
+.lxck .k{fill:none;stroke:#fff3b0;stroke-width:8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:90;stroke-dashoffset:90;animation:lxDraw .5s ease-out .85s forwards}
+@keyframes lxDraw{to{stroke-dashoffset:0}}
+#odone h2{margin:14px 0 4px;font-family:var(--fontTitle,Anton,Impact,sans-serif);font-weight:400;font-size:32px;letter-spacing:2px;text-transform:uppercase;
+  background:linear-gradient(180deg,#fff6bf,#ffd400 50%,#ff9d00);-webkit-background-clip:text;background-clip:text;color:transparent}
+#odone .n{font-size:17px;font-weight:800;color:#ffe680}
+#odone p{margin:10px 0 18px;opacity:.88;line-height:1.45}
+#odone button{display:block;width:100%;margin-top:10px}
+#odone .alt{background:rgba(255,255,255,.08) !important;color:#ffe680 !important;border:1px solid rgba(255,212,0,.4) !important}
+#lxConf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:49000}
+.vf .lxck{width:96px;height:96px;margin-bottom:6px}
+/* ---- thèmes ---- */
+#themeCv{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+#themeGlow{position:fixed;inset:0;z-index:-1;pointer-events:none}
+html[data-theme=noel] #themeGlow{background:radial-gradient(60% 30% at 0% 100%,rgba(255,60,60,.28),transparent 70%),radial-gradient(60% 30% at 100% 100%,rgba(40,200,120,.24),transparent 70%)}
+html[data-theme=halloween] #themeGlow{background:radial-gradient(70% 35% at 50% 100%,rgba(255,120,0,.3),transparent 70%),radial-gradient(50% 30% at 50% 0%,rgba(120,40,200,.22),transparent 70%)}
+html[data-theme=blackfriday] #themeGlow{background:radial-gradient(70% 35% at 50% 100%,rgba(255,40,40,.3),transparent 70%)}
+html[data-theme=halloween]{--gold:#ff8a00;--gold2:#c94f00;--goldSoft:#ffb347;--glow:rgba(255,138,0,.4);--glassBorder:rgba(255,138,0,.42)}
+html[data-theme=blackfriday]{--gold:#ff3b3b;--gold2:#a80000;--goldSoft:#ffb0b0;--glow:rgba(255,60,60,.4);--glassBorder:rgba(255,60,60,.42)}
+#themeTag{position:fixed;top:46px;right:10px;z-index:9996;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:900;letter-spacing:.8px;color:#fff;
+  background:rgba(0,0,0,.6);border:1px solid var(--glassBorder,rgba(255,212,0,.4));box-shadow:0 0 14px var(--glow,rgba(255,212,0,.3));animation:bdgPulse 2.4s ease-in-out infinite}
+/* ---- parrainage ---- */
+.gcard.refg{background:radial-gradient(120% 90% at 85% 0%,rgba(46,204,113,.45),transparent 60%),linear-gradient(160deg,#0d1f17,#09070D);border-color:#2ecc71}
+#refSection{padding-bottom:120px}
+#refSection .back{margin-bottom:8px}
+.rf-wrap{max-width:440px;margin:0 auto}
+.rf-frame{padding:16px 14px 22px;border-radius:26px;border:1.5px solid rgba(46,204,113,.6);background:radial-gradient(120% 40% at 50% 0%,rgba(46,204,113,.2),transparent 60%),linear-gradient(180deg,#0b140f,#050403);box-shadow:0 0 28px rgba(46,204,113,.2),0 16px 36px rgba(0,0,0,.7)}
+.rf-title{margin:0;text-align:center;font-family:var(--fontTitle,Anton,Impact,sans-serif);font-weight:400;font-size:30px;letter-spacing:3px;text-transform:uppercase;color:#bdf5d0;text-shadow:0 0 16px rgba(46,204,113,.6)}
+.rf-sub{text-align:center;margin:4px 0 14px;font-size:15px;font-weight:800;color:#ffe680}
+.rf-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.rf-steps div{padding:11px 6px;border-radius:14px;text-align:center;font-size:12px;line-height:1.3;background:rgba(46,204,113,.09);border:1px solid rgba(46,204,113,.35)}
+.rf-steps b{display:block;font-size:22px;margin-bottom:3px}
+.rf-code{padding:16px;border-radius:18px;text-align:center;background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02)),rgba(16,12,4,.6);border:1.5px dashed rgba(255,212,0,.6)}
+.rf-code .lb{font-size:11px;letter-spacing:3px;opacity:.7;text-transform:uppercase}
+.rf-code .cd{font-family:var(--fontTitle,Anton,Impact,sans-serif);font-size:38px;letter-spacing:5px;color:#ffe680;text-shadow:0 0 16px rgba(255,212,0,.6);margin:4px 0 10px}
+.rf-code .bt{display:flex;gap:10px}
+.rf-code .bt button{flex:1;padding:12px;font-weight:800;border-radius:12px}
+.rf-code .bt .g{background:linear-gradient(180deg,#ffe561,#ffd400 55%,#ff9d00) !important;color:#1c1400 !important}
+.rf-code .bt .s{background:rgba(255,255,255,.1) !important;color:#ffe680 !important;border:1px solid rgba(255,212,0,.4) !important}
+.rf-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.rf-stats div{padding:11px 4px;border-radius:14px;text-align:center;font-size:11px;text-transform:uppercase;letter-spacing:.5px;background:rgba(0,0,0,.4);border:1px solid rgba(255,212,0,.3)}
+.rf-stats b{display:block;font-size:24px;color:#ffe680;font-family:var(--fontTitle,Anton,Impact,sans-serif);font-weight:400;letter-spacing:1px}
+.rf-list .rw{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:13px}
+.rf-list .rw:last-child{border-bottom:0}
+.rf-list .rw span:first-child{flex:1}
+.rf-list .ok{color:#9bf0b6;font-weight:800}.rf-list .wt{color:#ffd27a;font-weight:800}.rf-list .ko{color:#ff8a8a;font-weight:800}
+#refBox{margin:12px 0}
+#refBox .small{margin-top:2px}
+@media (prefers-reduced-motion:reduce){.bdg,.bdg::before,.bdg::after,.favB.pop svg,.fh,#themeTag{animation:none !important}}
+</style>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const reduce = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const weak = (navigator.deviceMemory && navigator.deviceMemory < 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 3);
+  const lite = reduce || weak;
+  const hap = (k, v) => { try { tg.HapticFeedback[k](v); } catch (_) {} };
+  const allProducts = () => [].concat(products[1] || [], products[2] || []);
+  const fr2 = n => Number(n).toFixed(2).replace(".", ",");
+
+  /* ============ vibrations sur les actions importantes ============ */
+  const baseConfirm = confirmAdd;
+  confirmAdd = function () { const n = cart.length; baseConfirm.apply(this, arguments); if (cart.length > n) hap("notificationOccurred", "success"); };
+  let prevLen = cart.length;
+  const baseRC = renderCart;
+  renderCart = function () { baseRC.apply(this, arguments); if (cart.length < prevLen) hap("impactOccurred", "light"); prevLen = cart.length; };
+  const baseAlert = window.alert;
+  window.alert = function (m) { hap("notificationOccurred", "warning"); return baseAlert.call(window, m); };
+  const baseApi = api;
+  api = async function (action, data) {
+    if (action === "order") {                                    /* code parrain saisi au panier */
+      const ri = $("refIn"), v = ri ? ri.value.trim() : "";
+      if (v) data = Object.assign({}, data, { ref_code: v });
+    }
+    const r = await baseApi(action, data);
+    if (action === "promo_check") hap("notificationOccurred", r && r.ok ? "success" : "error");
+    if (action === "order") hap("notificationOccurred", "success");
+    return r;
+  };
+  document.addEventListener("pointerdown", e => { if (e.target.closest && e.target.closest("#navBar button")) hap("selectionChanged"); }, { passive: true });
+
+  /* ============ barre du bas : indicateur qui glisse + icône qui rebondit ============ */
+  const nav = $("navBar"), ind = document.createElement("div");
+  ind.id = "navInd"; nav.appendChild(ind);
+  function place() {
+    const on = nav.querySelector("button.on"); if (!on) { ind.style.opacity = 0; return; }
+    const nr = nav.getBoundingClientRect(), r = on.getBoundingClientRect(), w = Math.max(26, r.width * 0.42);
+    ind.style.opacity = 1; ind.style.width = w + "px";
+    ind.style.transform = "translateX(" + (r.left - nr.left + (r.width - w) / 2) + "px)";
+  }
+  new MutationObserver(ms => {
+    place();
+    if (lite) return;
+    ms.forEach(m => {
+      const b = m.target;
+      if (b.tagName === "BUTTON" && b.classList.contains("on") && !(m.oldValue || "").split(" ").includes("on")) {
+        const svg = b.querySelector("svg");
+        if (svg && svg.animate) svg.animate([{ transform: "translateY(0) scale(1)" }, { transform: "translateY(-9px) scale(1.3)" }, { transform: "translateY(0) scale(1)" }], { duration: 440, easing: "cubic-bezier(.3,1.5,.5,1)" });
+      }
+    });
+  }).observe(nav, { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
+  if (window.ResizeObserver) new ResizeObserver(place).observe(nav);
+  addEventListener("resize", place); setTimeout(place, 300); setTimeout(place, 1500);
+
+  /* ============ fond en profondeur ============ */
+  if (!lite) {
+    const layer = document.createElement("div"); layer.id = "bgPar"; document.body.appendChild(layer);
+    let tick = false;
+    addEventListener("scroll", () => {
+      if (tick) return; tick = true;
+      requestAnimationFrame(() => { layer.style.transform = "translate3d(0," + Math.max(-45, Math.min(45, -scrollY * 0.06)) + "px,0)"; tick = false; });
+    }, { passive: true });
+  }
+
+  /* ============ confettis dorés + coche qui se dessine ============ */
+  window.lxCheck = () => '<svg class="lxck" viewBox="0 0 120 120"><circle class="c" cx="60" cy="60" r="52"/><path class="k" d="M36 62l16 16 32-36"/></svg>';
+  window.confettiGold = function (ms) {
+    if (lite) return;
+    let cv = $("lxConf"); if (cv) cv.remove();
+    cv = document.createElement("canvas"); cv.id = "lxConf"; document.body.appendChild(cv);
+    const dpr = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+    const x = cv.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const cols = ["#ffd400", "#fff3a0", "#ff9d00", "#ffffff", "#ffcc33"], bits = [];
+    for (let i = 0; i < 150; i++) bits.push({ x: innerWidth / 2 + (Math.random() - .5) * 90, y: innerHeight * .34, vx: (Math.random() - .5) * 12, vy: -Math.random() * 13 - 3,
+      w: 5 + Math.random() * 7, h: 3 + Math.random() * 5, r: Math.random() * 6.28, vr: (Math.random() - .5) * .4, c: cols[(Math.random() * cols.length) | 0] });
+    const t0 = performance.now(), dur = ms || 3200;
+    (function f(ts) {
+      const el = ts - t0; x.clearRect(0, 0, innerWidth, innerHeight);
+      if (el > dur) { cv.remove(); return; }
+      bits.forEach(b => { b.vy += .28; b.vx *= .995; b.x += b.vx; b.y += b.vy; b.r += b.vr;
+        x.save(); x.translate(b.x, b.y); x.rotate(b.r); x.globalAlpha = Math.max(0, 1 - el / dur); x.fillStyle = b.c; x.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); x.restore(); });
+      requestAnimationFrame(f);
+    })(t0);
+  };
+  window.orderDone = function (num, url, total) {
+    const old = $("odone"); if (old) old.remove();
+    const o = document.createElement("div"); o.id = "odone";
+    o.innerHTML = '<div class="odc">' + window.lxCheck() + "<h2>Commande enregistrée !</h2>" +
+      '<div class="n">n°' + num + (total != null ? " · " + fr2(total) + " €" : "") + "</div>" +
+      "<p>Dernière étape : envoie ta commande à ton vendeur sur Telegram, elle est déjà écrite.</p>" +
+      '<button class="odGo">📩 Envoyer ma commande</button><button class="alt odBack">Retour à la boutique</button></div>';
+    document.body.appendChild(o); document.body.style.overflow = "hidden";
+    hap("notificationOccurred", "success"); window.confettiGold(3400);
+    o.querySelector(".odGo").onclick = () => { if (window.tg && tg.openTelegramLink) tg.openTelegramLink(url); else window.location.href = url; };
+    o.querySelector(".odBack").onclick = () => { o.remove(); document.body.style.overflow = ""; if (window.showHome) showHome(); };
+  };
+
+  /* ============ badges + favoris sur les cartes et les fiches ============ */
+  const BDG = { nouveau: "NOUVEAU", top: "🔥 TOP VENTE", dernieres: "⚡ DERNIÈRES UNITÉS" };
+  const HEART = '<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 5 6.2 5c2 0 3.6 1.1 5.8 3.4C14.2 6.1 15.8 5 17.8 5c3.3 0 5.3 3.4 3.8 6.8C19.5 16.4 12 21 12 21z"/></svg>';
+  let FAV = new Set();
+  try { FAV = new Set(JSON.parse(localStorage.getItem("lx_fav_v1") || "[]")); } catch (e) {}
+  const saveFav = () => { try { localStorage.setItem("lx_fav_v1", JSON.stringify([...FAV])); } catch (e) {} };
+  function paintFav() {
+    document.querySelectorAll(".favB").forEach(b => b.classList.toggle("on", FAV.has(b.dataset.code)));
+    const c = $("favCnt"); if (c) c.textContent = FAV.size;
+  }
+  api("fav_list").then(r => {
+    const srv = new Set(r.codes || []);
+    FAV.forEach(c => { if (!srv.has(c)) api("fav_toggle", { code: c, on: true }).catch(() => {}); });
+    srv.forEach(c => FAV.add(c)); saveFav(); paintFav();
+  }).catch(() => {});
+  function burst(btn) {
+    if (lite) return;
+    const r = btn.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    for (let i = 0; i < 9; i++) {
+      const h = document.createElement("span"); h.className = "fh"; h.textContent = i % 3 === 0 ? "💖" : "❤️";
+      const a = Math.PI * 2 * i / 9 + Math.random() * .5, d = 34 + Math.random() * 30;
+      h.style.left = cx - 7 + "px"; h.style.top = cy - 7 + "px"; h.style.setProperty("--dx", Math.cos(a) * d + "px"); h.style.setProperty("--dy", Math.sin(a) * d + "px");
+      document.body.appendChild(h); setTimeout(() => h.remove(), 850);
+    }
+  }
+  function toggleFav(code, btn) {
+    const on = !FAV.has(code);
+    if (on) FAV.add(code); else FAV.delete(code);
+    saveFav(); paintFav();
+    if (btn) { btn.classList.remove("pop"); void btn.offsetWidth; btn.classList.add("pop"); if (on) burst(btn); }
+    hap("impactOccurred", on ? "medium" : "light");
+    api("fav_toggle", { code, on }).catch(() => {});
+  }
+  function heart(code, big) {
+    const b = document.createElement("button"); b.className = "favB" + (big ? " big" : ""); b.dataset.code = code; b.setAttribute("aria-label", "Favori");
+    b.innerHTML = HEART; if (FAV.has(code)) b.classList.add("on");
+    b.onclick = e => { e.stopPropagation(); toggleFav(code, b); };
+    return b;
+  }
+  const baseRP = renderProducts;
+  renderProducts = function (list) {
+    baseRP(list);
+    const cards = $("productList").children;
+    list.forEach((p, i) => {
+      const c = cards[i]; if (!c) return;
+      if (p.badge && BDG[p.badge]) { const b = document.createElement("div"); b.className = "bdg " + p.badge; b.textContent = BDG[p.badge]; c.appendChild(b); }
+      const info = c.querySelector(".info"); if (info) info.appendChild(heart(p.id, false));
+    });
+  };
+  const baseOP = openProduct;
+  openProduct = function (p) {
+    baseOP(p);
+    const t = $("pTitle");
+    if (t && p.badge && BDG[p.badge]) { const b = document.createElement("span"); b.className = "bdg inline " + p.badge; b.textContent = BDG[p.badge]; t.appendChild(b); }
+    const body = $("pBody"); if (body) { const old = body.querySelector(".favB.big"); if (old) old.remove(); body.prepend(heart(p.id, true)); }
+  };
+  /* liste de favoris : bouton sur l'accueil */
+  const home = $("home"), cats = home.querySelector(".categories");
+  const fe = document.createElement("button"); fe.id = "favEntry"; fe.innerHTML = "❤️ Mes favoris <b id=\"favCnt\">" + FAV.size + "</b>";
+  fe.onclick = () => window.openFavorites();
+  if (cats) cats.insertAdjacentElement("afterend", fe); else home.appendChild(fe);
+  window.openFavorites = function () {
+    openCategory(1);
+    $("categoryTitle").textContent = "❤️ Mes favoris";
+    const list = allProducts().filter(p => FAV.has(p.id));
+    renderProducts(list);
+    if (!list.length) $("productList").innerHTML = '<div class="small" style="grid-column:1/-1;padding:20px 6px;text-align:center">Aucun favori pour l\'instant : touche le ❤️ sur un produit pour le retrouver ici.</div>';
+  };
+
+  /* ============ thèmes saisonniers ============ */
+  function resolveTheme(t) {
+    if (t !== "auto") return t === "noel" || t === "halloween" || t === "blackfriday" ? t : "none";
+    const d = new Date(), m = d.getMonth(), day = d.getDate();
+    if (m === 11 && day <= 26) return "noel";
+    if (m === 9 && day >= 20) return "halloween";
+    if (m === 10) { let f = new Date(d.getFullYear(), 10, 30); while (f.getDay() !== 5) f.setDate(f.getDate() - 1); if (Math.abs(d - f) <= 3 * 86400000) return "blackfriday"; }
+    return "none";
+  }
+  const TAGS = { noel: "🎄 JOYEUX NOËL", halloween: "🎃 HALLOWEEN", blackfriday: "🖤 BLACK FRIDAY" };
+  function startTheme(t) {
+    document.documentElement.dataset.theme = t;
+    const glow = document.createElement("div"); glow.id = "themeGlow"; document.body.appendChild(glow);
+    const tag = document.createElement("div"); tag.id = "themeTag"; tag.textContent = TAGS[t]; document.body.appendChild(tag);
+    if (lite) return;
+    const cv = document.createElement("canvas"); cv.id = "themeCv"; document.body.appendChild(cv);
+    const cx = cv.getContext("2d"); let W = 0, H = 0;
+    const size = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; }; size(); addEventListener("resize", size);
+    const N = t === "noel" ? 46 : t === "halloween" ? 14 : 22, P = [];
+    const EM = ["🎃", "🦇", "👻"], GL = ["%", "−", "€", "%"];
+    for (let i = 0; i < N; i++) P.push({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 1 + Math.random() * 2.8, s: 16 + Math.random() * 14, v: .4 + Math.random() * 1.1, ph: Math.random() * 6.28,
+      e: EM[(Math.random() * 3) | 0], g: GL[(Math.random() * 4) | 0], c: Math.random() < .5 ? "#ffd400" : "#ff4a4a" });
+    let last = 0;
+    (function f(ts) {
+      requestAnimationFrame(f);
+      if (document.hidden || window.__sparksOff || ts - last < 40) { if (window.__sparksOff) cx.clearRect(0, 0, W, H); return; }
+      last = ts; cx.clearRect(0, 0, W, H);
+      P.forEach(p => {
+        p.ph += .03;
+        if (t === "halloween") { p.y -= p.v * .5; p.x += Math.sin(p.ph) * .6; if (p.y < -30) { p.y = H + 30; p.x = Math.random() * W; } cx.globalAlpha = .85; cx.font = p.s + "px serif"; cx.fillText(p.e, p.x, p.y); }
+        else { p.y += p.v; p.x += Math.sin(p.ph) * (t === "noel" ? .5 : .25); if (p.y > H + 20) { p.y = -20; p.x = Math.random() * W; }
+          if (t === "noel") { cx.globalAlpha = .85; cx.fillStyle = "#fff"; cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 6.283); cx.fill(); }
+          else { cx.globalAlpha = .75; cx.fillStyle = p.c; cx.font = "900 " + p.s + "px Arial"; cx.fillText(p.g, p.x, p.y); } }
+      });
+      cx.globalAlpha = 1;
+    })(0);
+  }
+  api("me").then(m => { const t = resolveTheme(m && m.theme); if (t !== "none") startTheme(t); }).catch(() => {});
+
+  /* ============ parrainage ============ */
+  let REF = null;
+  const rsec = document.createElement("section"); rsec.id = "refSection"; rsec.className = "hidden";
+  rsec.innerHTML = '<button class="back" onclick="goGames()">← Jeux</button><div class="rf-wrap"><div class="rf-frame">' +
+    '<h2 class="rf-title">🤝 Parrainage</h2><div class="rf-sub" id="rfSub">Ramène un nouveau client, gagne un bon</div>' +
+    '<div class="rf-steps"><div><b>📤</b>Partage ton code</div><div><b>🛒</b>Ton ami commande avec</div><div><b>🎁</b>Tu gagnes ton bon</div></div>' +
+    '<div class="rf-code"><div class="lb">Ton code parrain</div><div class="cd" id="rfCode">…</div><div class="bt"><button class="g" id="rfCopy">📋 Copier</button><button class="s" id="rfShare">📤 Partager</button></div></div>' +
+    '<div class="rf-stats"><div><b id="rfN">0</b>Amis</div><div><b id="rfP">0</b>En attente</div><div><b id="rfE">0 €</b>Gagnés</div></div>' +
+    '<div class="rf-list" id="rfListC"></div><p class="small" id="rfRules"></p></div></div>';
+  $("products").insertAdjacentElement("afterend", rsec);
+  const hideRef = () => rsec.classList.add("hidden");
+  nav.addEventListener("click", hideRef, true);
+  ["goHome", "goCart", "showHome", "openCategory", "openWheel", "openSlot", "openRoulette", "openLadder"].forEach(n => {
+    const b = window[n]; if (b) window[n] = function () { hideRef(); return b.apply(this, arguments); };
+  });
+  const countUp = (el, to, suf) => {
+    const t0 = performance.now(), from = 0;
+    (function f(ts) { const p = Math.min(1, (ts - t0) / 900); el.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3))) + (suf || ""); if (p < 1) requestAnimationFrame(f); })(t0);
+  };
+  async function loadRef() {
+    try { REF = await api("referral_info"); } catch (e) { return; }
+    $("rfCode").textContent = REF.code || "…";
+    $("rfSub").textContent = "Ramène un nouveau client : −" + REF.eur + " € pour toi";
+    countUp($("rfN"), REF.stats.total); countUp($("rfP"), REF.stats.pending); countUp($("rfE"), REF.stats.eur_total, " €");
+    const st = { pending: ["⏳ En attente de validation", "wt"], rewarded: ["✅ Bon gagné", "ok"], cancelled: ["❌ Annulé", "ko"] };
+    $("rfListC").innerHTML = REF.list.length ? REF.list.map((r, i) => '<div class="rw"><span>Ami n°' + (REF.list.length - i) + '</span><span class="' + st[r.status][1] + '">' + st[r.status][0] + "</span></div>").join("")
+      : '<div class="small" style="text-align:center">Aucun ami parrainé pour l\'instant.</div>';
+    $("rfRules").textContent = "Ton ami doit être un nouveau client et mettre ton code au panier de sa 1re commande. Dès que la commande est validée, tu reçois un bon de " + REF.eur + " € à utiliser sur ta prochaine commande. " +
+      (REF.enabled ? "" : "⚠️ Le parrainage est suspendu pour le moment.");
+  }
+  const shareText = () => "🔥 Rejoins LABO EXPRESS 57 sur Telegram" + (window.__botUser ? " : https://t.me/" + window.__botUser : "") + "\nMets mon code parrain " + (REF ? REF.code : "") + " sur ta 1re commande !";
+  $("rfCopy").onclick = async () => {
+    const txt = REF ? REF.code : "";
+    try { await navigator.clipboard.writeText(txt); } catch (e) { const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (_) {} ta.remove(); }
+    $("rfCopy").textContent = "✅ Copié !"; hap("notificationOccurred", "success"); setTimeout(() => { $("rfCopy").textContent = "📋 Copier"; }, 1600);
+  };
+  $("rfShare").onclick = () => {
+    const link = "https://t.me/share/url?url=" + encodeURIComponent(window.__botUser ? "https://t.me/" + window.__botUser : "https://t.me") + "&text=" + encodeURIComponent(shareText());
+    if (window.tg && tg.openTelegramLink) tg.openTelegramLink(link); else window.open(link, "_blank");
+  };
+  window.openReferral = function () {
+    const gs = $("gamesSection"); if (gs) gs.classList.add("hidden");
+    ["home", "products", "wheel", "slotSection", "roSection", "ldSection", "contactsSection", "checkoutSection"].forEach(id => { const e = $(id); if (e) e.classList.add("hidden"); });
+    const cs = $("cartSection"); if (cs) cs.classList.remove("on");
+    rsec.classList.remove("hidden"); if (window.setNav) setNav("navGames");
+    window.scrollTo({ top: 0 }); loadRef();
+  };
+  const baseGames = window.goGames;
+  window.goGames = function () {
+    hideRef(); const r = baseGames.apply(this, arguments);
+    const g = $("gamesSection");
+    if (g && !$("refCard")) {
+      const c = document.createElement("div"); c.id = "refCard"; c.className = "gcard refg";
+      c.innerHTML = '<div class="gb"><h3>🤝 Parrainage</h3><p>Ramène un nouveau client : s\'il commande avec ton code, tu gagnes un bon de −' + ((REF && REF.eur) || 10) + ' €.</p><span class="gm">🎁 Bon de −' + ((REF && REF.eur) || 10) + ' € par ami</span><button>Parrainer</button></div>';
+      c.querySelector("button").onclick = window.openReferral;
+      const first = g.querySelector(".gcard"); if (first) first.insertAdjacentElement("afterend", c); else g.appendChild(c);
+    }
+    return r;
+  };
+  /* champ « code parrain » au panier (nouveaux clients seulement) */
+  const sendBtn = document.querySelector('#checkoutSection button[onclick="sendOrder()"]');
+  const rb = document.createElement("div"); rb.id = "refBox"; rb.className = "hidden";
+  rb.innerHTML = '<label for="refIn">🤝 Code parrain (facultatif)</label><input id="refIn" placeholder="LAB-XXXX" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase">' +
+    '<div class="small">Un ami t\'a donné son code ? Mets-le ici : il gagnera un bon quand ta 1re commande sera validée.</div>';
+  if (sendBtn) sendBtn.insertAdjacentElement("beforebegin", rb);
+  let sp = ""; try { sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || ""; } catch (e) {}
+  if (/^ref_/i.test(sp)) { try { localStorage.setItem("lx_ref_v1", "LAB-" + sp.slice(4).toUpperCase()); } catch (e) {} }
+  api("me").then(m => {
+    window.__botUser = m.botUsername || null;
+    if (m && m.orders === 0) { rb.classList.remove("hidden"); try { const s = localStorage.getItem("lx_ref_v1"); if (s) $("refIn").value = s; } catch (e) {} }
+  }).catch(() => {});
 })();
 </script>
 </body>
