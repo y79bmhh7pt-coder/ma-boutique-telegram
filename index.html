@@ -20,7 +20,7 @@ body {
   margin: 0;
   color: white;
   background: #080808;
-  background-image: linear-gradient(rgba(0,0,0,0.20), rgba(0,0,0,0.20)), url("Nouveau-fond.JPG");
+  background-image: linear-gradient(rgba(0,0,0,0.20), rgba(0,0,0,0.20)), url("nouveau-fond.JPG");
   background-position: center center;
   background-size: cover;
   background-attachment: fixed;
@@ -1737,7 +1737,7 @@ body{padding-top:44px}
       return;
     }
 
-    let message = "Salut frérot, voici ma commande n°" + num + " :\n\n";
+    let message = "Salut frérot, voici ma commande :\n\n";
     cart.forEach(item => {
       message += "- " + item.name + " | " + item.q + " g | " + money(item.price) + " €\n";
     });
@@ -3193,7 +3193,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
   const cartSec = $("cartSection");
   const box = document.createElement("div");
   box.id = "promoBox";
-  box.innerHTML = '<div class="pr"><input id="promoIn" placeholder="Code promo" autocomplete="off" autocapitalize="characters"><button class="ap">Appliquer</button></div><div id="promoMsg"></div><div id="promoLine"></div>';
+  box.innerHTML = '<div class="pr"><input id="promoIn" placeholder="Code promo ou code parrain" autocomplete="off" autocapitalize="characters"><button class="ap">Appliquer</button></div><div id="promoMsg"></div><div id="promoLine"></div>';
   cartSec.insertBefore(box, cartSec.querySelector(":scope > button"));
 
   function setPromo(r) {
@@ -3212,7 +3212,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
     if (!code || !cart.length) { setPromo(null); return; }
     try {
       const r = await api("promo_check", { code, items: cart.map(c => ({ code: c.code, i: c.i })) });
-      if (r.ok) setPromo(r);
+      if (r.ok && r.kind === "referral") {
+        setPromo(null); window.__refApplied = r.code;
+        $("promoMsg").textContent = "✅ Code parrain " + r.code + " accepté : ton parrain sera récompensé quand ta commande sera validée.";
+      } else if (r.ok) { window.__refApplied = null; setPromo(r); }
       else { setPromo(null); $("promoMsg").textContent = "❌ " + r.error; }
     } catch (e) { $("promoMsg").textContent = "Connexion perdue, réessaie."; }
   }
@@ -4791,7 +4794,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
 .pcard .info{position:relative}
 .pcard .pname{padding-right:36px}
 .favB{position:absolute;top:6px;right:6px;z-index:4;width:34px;height:34px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;
-  background:rgba(0,0,0,.5) !important;border:1px solid rgba(255,255,255,.22) !important;-webkit-tap-highlight-color:transparent;transition:transform .15s}
+  background:rgba(0,0,0,.5) !important;border:1.5px solid #ffd400 !important;-webkit-tap-highlight-color:transparent;transition:transform .15s}
 .favB:active{transform:scale(.88)}
 .favB svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round;transition:fill .2s,stroke .2s}
 .favB.on svg{fill:#ff3b5c;stroke:#ff3b5c;filter:drop-shadow(0 0 6px rgba(255,59,92,.9))}
@@ -4804,8 +4807,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !i
 .fh{position:fixed;z-index:40000;pointer-events:none;font-size:14px;animation:fhFly .8s ease-out forwards}
 @keyframes fhFly{to{transform:translate(var(--dx),var(--dy)) scale(.4);opacity:0}}
 #favEntry{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:14px 0 4px;padding:13px;border-radius:16px;font-size:15px;font-weight:800;color:#fff !important;
-  background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02)),rgba(16,12,4,.6) !important;border:1px solid rgba(255,59,92,.5) !important;box-shadow:0 0 16px rgba(255,59,92,.15)}
-#favEntry b{min-width:24px;padding:1px 8px;border-radius:999px;background:#ff3b5c;color:#fff;font-size:12px}
+  background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02)),rgba(16,12,4,.6) !important;border:1.5px solid #ffd400 !important;box-shadow:0 0 18px rgba(255,212,0,.35)}
+#favEntry b{min-width:24px;padding:1px 8px;border-radius:999px;background:#ffd400;color:#1c1400;font-size:12px}
 /* ---- barre des points ---- */
 #ptsBar .pn{display:inline-block;min-width:1ch}
 #ptsBar.pulse{box-shadow:0 0 24px rgba(255,212,0,.7)}
@@ -4886,7 +4889,7 @@ html[data-theme=blackfriday]{--gold:#ff3b3b;--gold2:#a80000;--goldSoft:#ffb0b0;-
   const baseApi = api;
   api = async function (action, data) {
     if (action === "order") {                                    /* code parrain saisi au panier */
-      const ri = $("refIn"), v = ri ? ri.value.trim() : "";
+      const v = window.__refApplied || "";
       if (v) data = Object.assign({}, data, { ref_code: v });
     }
     const r = await baseApi(action, data);
@@ -4953,7 +4956,7 @@ html[data-theme=blackfriday]{--gold:#ff3b3b;--gold2:#a80000;--goldSoft:#ffb0b0;-
     const old = $("odone"); if (old) old.remove();
     const o = document.createElement("div"); o.id = "odone";
     o.innerHTML = '<div class="odc">' + window.lxCheck() + "<h2>Commande enregistrée !</h2>" +
-      '<div class="n">n°' + num + (total != null ? " · " + fr2(total) + " €" : "") + "</div>" +
+      '<div class="n">' + (total != null ? fr2(total) + " €" : "") + "</div>" +
       "<p>Dernière étape : envoie ta commande à ton vendeur sur Telegram, elle est déjà écrite.</p>" +
       '<button class="odGo">📩 Envoyer ma commande</button><button class="alt odBack">Retour à la boutique</button></div>';
     document.body.appendChild(o); document.body.style.overflow = "hidden";
@@ -5129,17 +5132,11 @@ html[data-theme=blackfriday]{--gold:#ff3b3b;--gold2:#a80000;--goldSoft:#ffb0b0;-
     }
     return r;
   };
-  /* champ « code parrain » au panier (nouveaux clients seulement) */
-  const sendBtn = document.querySelector('#checkoutSection button[onclick="sendOrder()"]');
-  const rb = document.createElement("div"); rb.id = "refBox"; rb.className = "hidden";
-  rb.innerHTML = '<label for="refIn">🤝 Code parrain (facultatif)</label><input id="refIn" placeholder="LAB-XXXX" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase">' +
-    '<div class="small">Un ami t\'a donné son code ? Mets-le ici : il gagnera un bon quand ta 1re commande sera validée.</div>';
-  if (sendBtn) sendBtn.insertAdjacentElement("beforebegin", rb);
   let sp = ""; try { sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || ""; } catch (e) {}
   if (/^ref_/i.test(sp)) { try { localStorage.setItem("lx_ref_v1", "LAB-" + sp.slice(4).toUpperCase()); } catch (e) {} }
   api("me").then(m => {
     window.__botUser = m.botUsername || null;
-    if (m && m.orders === 0) { rb.classList.remove("hidden"); try { const s = localStorage.getItem("lx_ref_v1"); if (s) $("refIn").value = s; } catch (e) {} }
+    if (m && m.orders === 0) { try { const s = localStorage.getItem("lx_ref_v1"); if (s) window.__refApplied = s; } catch (e) {} }
   }).catch(() => {});
 })();
 </script>
