@@ -48,7 +48,7 @@ label{font-size:13px;opacity:.8}
   <div class="card">
     <h3 style="margin-top:0">🔎 Vérifier le code d'un gain</h3>
     <div class="small">Quand un client t'annonce un gain dans votre discussion, demande-lui son code (ex : K7QR-9M2X) et vérifie-le ici. Un gain inventé n'a pas de code valide.</div>
-    <input id="gcIn" placeholder="Code du client" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase">
+    <input id="gcIn" placeholder="Code gain (K7QR-9M2X) ou code parrain (LAB-7K3Q)" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase">
     <button class="ok" style="width:100%" onclick="checkCode()">🔎 Vérifier</button>
     <div id="gcRes" style="margin-top:10px;white-space:pre-line"></div>
   </div>
@@ -470,6 +470,13 @@ async function checkCode(codeArg) {
     const r = await api("admin_check_code", { code });
     if (!r.ok) { box.style.color = "#ff6a6a"; box.textContent = "❌ " + r.error; return; }
     const st = { en_attente: "en attente", validee: "validée", annulee: "annulée" };
+    if (r.kind === "referral") {
+      const ps = { pending: "⏳ en attente", rewarded: "✅ bon donné", cancelled: "❌ annulé" };
+      box.style.color = "#7be07b";
+      box.textContent = "🤝 CODE PARRAIN VALIDE : " + r.code + "\n👤 Appartient à : " + (r.username ? "@" + r.username : "ID " + r.telegram_id) + "\n👥 Filleuls : " + r.list.length +
+        (r.list.length ? "\n" + r.list.map(x => "• commande #" + x.order_id + " · " + (ps[x.status] || x.status)).join("\n") : "");
+      return;
+    }
     let t = "✅ CODE VALIDE : " + r.code + "\n🎁 Gain : " + r.label +
       "\n👤 Appartient à : " + (r.username ? "@" + r.username : "ID " + r.telegram_id) + "  (vérifie que c'est bien le client avec qui tu parles)" +
       "\n📅 Gagné le : " + new Date(r.won_at).toLocaleString("fr-FR") + "\n";
