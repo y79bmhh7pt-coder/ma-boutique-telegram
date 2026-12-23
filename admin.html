@@ -1,4 +1,4 @@
-<!DOCTYPE html> 
+<!DOCTYPE html>
 <html lang="fr"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Admin</title>
@@ -42,6 +42,7 @@ label{font-size:13px;opacity:.8}
   <button id="tabContacts" onclick="show('contacts')">Contacts</button>
   <button id="tabAcces" onclick="show('acces')">Accès</button>
   <button id="tabMusic" onclick="show('music')">Musique</button>
+  <button id="tabStats" onclick="show('stats')">Stats</button>
 </div>
 
 <div id="ordersView">
@@ -252,6 +253,27 @@ label{font-size:13px;opacity:.8}
 
 <div id="accesView" style="display:none"><div id="acBox">Chargement...</div></div>
 
+<div id="statsView" style="display:none">
+  <div class="card">
+    <h3 style="margin-top:0">💰 Chiffre d'affaires</h3>
+    <select id="stPer" onchange="loadStats()">
+      <option value="since">Depuis la dernière réinitialisation</option>
+      <option value="today">Aujourd'hui</option>
+      <option value="7d">7 derniers jours</option>
+      <option value="30d">30 derniers jours</option>
+      <option value="all">Depuis le début</option>
+    </select>
+    <div id="stSum" style="margin-top:10px;white-space:pre-line;line-height:1.6">Chargement...</div>
+  </div>
+  <div class="card"><h3 style="margin-top:0">📈 14 derniers jours</h3><div id="stBars" style="display:flex;align-items:flex-end;gap:4px;height:110px"></div><div class="small" id="stBarsL" style="margin-top:6px"></div></div>
+  <div class="card"><h3 style="margin-top:0">🛍 Produits vendus</h3><div id="stProd" style="white-space:pre-line;line-height:1.55">...</div></div>
+  <div class="card">
+    <h3 style="margin-top:0">♻️ Réinitialiser</h3>
+    <div class="small">Remet à zéro le chiffre d'affaires et les produits vendus affichés ici. Tes commandes, ton historique et tes clients ne sont <b>pas</b> supprimés : seul le compteur repart de zéro (tu peux toujours voir « Depuis le début »).</div>
+    <button class="del" style="width:100%;margin-top:8px" onclick="resetStats()">♻️ Remettre les compteurs à zéro</button>
+  </div>
+</div>
+
 <div id="musicView" style="display:none">
   <div class="card">
     <h3 style="margin-top:0">🎵 Musique de la boutique</h3>
@@ -348,7 +370,7 @@ async function api(action, data = {}) {
 const $ = id => document.getElementById(id);
 
 function show(t) {
-  ["orders", "products", "clients", "wheel", "history", "reviews", "bot", "promos", "msgs", "contacts", "acces", "music"].forEach(n => {
+  ["orders", "products", "clients", "wheel", "history", "reviews", "bot", "promos", "msgs", "contacts", "acces", "music", "stats"].forEach(n => {
     $(n + "View").style.display = n === t ? "block" : "none";
     $("tab" + n.charAt(0).toUpperCase() + n.slice(1)).className = n === t ? "on" : "";
   });
@@ -363,6 +385,7 @@ function show(t) {
   else if (t === "contacts") loadContacts();
   else if (t === "acces") loadAcces();
   else if (t === "music") loadMusic();
+  else if (t === "stats") loadStats();
   else loadHistory();
 }
 
@@ -457,6 +480,25 @@ async function loadReferral() {
 async function saveReferral() {
   try { await api("admin_referral", { save: true, enabled: $("rfEn").value === "1", eur: $("rfEur").value }); $("rfMsg").textContent = "✅ Enregistré"; loadReferral(); }
   catch (e) { $("rfMsg").textContent = "Erreur : " + e.message; }
+}
+
+/* ---------- CHIFFRE D'AFFAIRES ---------- */
+const eur = n => Number(n).toFixed(2).replace(".", ",") + " €";
+async function loadStats() {
+  try {
+    const d = await api("admin_stats", { period: $("stPer").value });
+    $("stSum").textContent = "💶 Chiffre d'affaires validé : " + eur(d.revenue) + "\n✅ Commandes validées : " + d.orders + "\n🧺 Panier moyen : " + eur(d.avg) +
+      "\n⏳ En attente : " + d.pending + " commande(s) · " + eur(d.pending_sum) + "\n❌ Annulées / refusées : " + d.cancelled +
+      ($("stPer").value === "since" ? "\n🕓 Compteur remis à zéro le : " + (d.since.startsWith("2000") ? "jamais (depuis le début)" : new Date(d.since).toLocaleString("fr-FR")) : "");
+    const max = Math.max(1, ...d.days.map(x => x.v));
+    $("stBars").innerHTML = d.days.map(x => '<div title="' + x.d + " : " + eur(x.v) + '" style="flex:1;background:linear-gradient(180deg,#ffd400,#ff9d00);border-radius:4px 4px 0 0;min-height:2px;height:' + Math.max(2, x.v / max * 100) + '%"></div>').join("");
+    $("stBarsL").textContent = "Du " + d.days[0].d.slice(5) + " au " + d.days[13].d.slice(5) + " · meilleur jour : " + eur(max === 1 && !d.days.some(x => x.v) ? 0 : max);
+    $("stProd").textContent = d.products.length ? d.products.map((p, i) => (i + 1) + ". " + p.name + " : " + p.lines + " vente(s) · " + p.qty + " " + p.unit + " · " + eur(p.rev)).join("\n") : "Aucune vente validée sur cette période.";
+  } catch (e) { $("stSum").textContent = "Erreur : " + e.message; }
+}
+async function resetStats() {
+  if (!confirm("Remettre le chiffre d'affaires et les produits vendus à zéro ? Tes commandes ne sont pas supprimées.")) return;
+  try { await api("admin_stats_reset"); $("stPer").value = "since"; loadStats(); } catch (e) { alert(e.message); }
 }
 
 /* ---------- VÉRIFICATION D'UN CODE DE GAIN ---------- */
